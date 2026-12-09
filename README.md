@@ -2,7 +2,20 @@
 
 An AI-assisted software engineering system that can inspect a code repository, investigate a developer task, propose code changes, generate or update tests, and verify changes in a controlled environment.
 
-> **Project status:** Planning and documentation phase. Treat planned features as goals, not as implemented capabilities.
+> **Project status:** Phase 1 in progress. A backend foundation and read-only repository understanding features are implemented; agent investigation, patch proposal, sandbox execution, and GitHub workflows remain planned.
+
+## Current implementation status
+
+The repository currently contains a FastAPI backend with:
+
+- `GET /health` and `GET /` endpoints.
+- Workspace creation under a configured workspace root.
+- ZIP upload with archive validation and safe extraction.
+- Workspace file listing, UTF-8 file reading, and literal code search.
+- Path traversal, symlink, ignored-secret-file, archive, and size-limit protections.
+- Pytest coverage for the implemented health, workspace, repository, upload, and security behavior.
+
+The implementation is still intentionally read-only with respect to repository contents: there is no LLM investigation loop, patch application, sandboxed test runner, frontend, persistence layer, or GitHub integration.
 
 ## Start here
 

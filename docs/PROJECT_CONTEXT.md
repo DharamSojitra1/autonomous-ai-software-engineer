@@ -18,9 +18,11 @@ This document is the concise handoff context for a new chat or AI assistant. Kee
 
 ## Current status
 
-- Phase: planning and documentation.
-- No implementation should be assumed to exist merely because it appears in a plan or architecture document.
-- Product requirements and safety boundaries should be agreed before coding begins.
+- Phase: Phase 1 — read-only repository understanding, in progress.
+- A FastAPI backend baseline is present and includes health/root routes, workspace creation, ZIP upload, safe archive extraction, file listing, UTF-8 file reading, and literal code search.
+- Tests exist for the implemented health, workspace, repository, upload, and security behavior. They were not executed during the documentation audit.
+- No LLM investigation loop, patch proposal/application flow, sandboxed test runner, frontend, database, authentication, or GitHub integration has been verified.
+- Product requirements and safety boundaries still need to be agreed before consequential automation is added.
 - The user prefers to understand the project and its design before rushing into implementation.
 - Cost matters: start with available free LLM API access where feasible, including a compatible Groq model, while respecting changing quotas and model capabilities.
 
@@ -38,12 +40,19 @@ Do not copy the entire previous project by default. Inspect source code, license
 ## Open questions
 
 - Final product name and repository name
-- GitHub App vs. personal access token vs. ZIP upload for the first repository connection flow
+- Whether ZIP upload remains the only Phase 1 input method or is supplemented by an authorized repository reference later
 - Initial supported language/framework (Python/FastAPI is a reasonable candidate, but not finalized)
 - Sandbox technology and deployment constraints
 - Exact model and fallback strategy based on current tool-calling support and free-tier limits
 - Whether code RAG is needed for the MVP or can be deferred
 - Hosting and persistent storage choices
+
+## Current implementation notes
+
+- Workspace storage defaults to data/workspaces and is configurable through settings.
+- The implemented read-only repository service ignores common generated directories and selected environment files, rejects traversal and symlink access, limits file reads/searches, and returns workspace-relative paths.
+- ZIP validation rejects empty archives, unsafe paths, duplicate paths, symlinks, encrypted entries, excessive entry counts, and excessive expanded size.
+- Known follow-up checks: the app imports fastapi_swagger_ui_theme, but that dependency is not listed in the visible dependency manifests; max_upload_size_mb is declared twice in backend/app/config.py. These are documented for a future code-maintenance task and were not changed here.
 
 ## Update policy
 

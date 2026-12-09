@@ -2,7 +2,23 @@
 
 ## Status
 
-This is a proposed logical architecture, not a claim about implemented code. Update it as design decisions are approved.
+The full architecture remains proposed. The verified implementation currently covers only the FastAPI edge, configuration, workspace creation, safe ZIP ingestion, and read-only repository services/tools. Agent orchestration, persistence, sandbox execution, UI, and external integrations are not implemented.
+
+## Verified current slice
+
+Current flow:
+
+FastAPI app
+  - health/root routes
+  - workspace routes
+    - workspace creation
+    - ZIP validation and extraction
+    - read-only repository service
+      - list files
+      - read UTF-8 file
+      - search literal text
+
+The current slice stores workspaces on the configured filesystem root and has no database or task/run persistence.
 
 ## Logical flow
 

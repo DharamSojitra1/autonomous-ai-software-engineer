@@ -2,7 +2,7 @@
 
 Companion to `ROADMAP.md`. The roadmap is the checklist; this file explains **how** to do each phase, what to build, how to test it, and when the phase is done.
 
-> **Status:** Planning. Nothing here is implemented. Items marked *(proposed default)* are suggestions that still need to be recorded as Accepted in `DECISIONS.md`.
+> **Status:** Planning with a partially implemented Phase 1 baseline. This document distinguishes verified code from remaining work; proposed defaults still need explicit decisions.
 
 Estimated total: **about 12 weeks** at roughly 10-12 hours per week. Adjust freely; finish each phase's exit criteria before moving on.
 
@@ -83,6 +83,12 @@ Exit criteria: all Phase 0 roadmap boxes checked; no "Open" items left in DECISI
 ---
 
 ## Phase 1 - Read-only repository understanding (Weeks 2-3)
+
+### Current implementation checkpoint
+
+Implemented in the repository: FastAPI bootstrap and health/root routes, environment-backed settings, workspace creation, ZIP upload and archive validation/extraction, repository file listing, UTF-8 file reads, literal code search, workspace API schemas/routes, and focused unit/API/security tests.
+
+Not yet implemented from this phase: a dedicated path module, workspace lookup/delete/cleanup lifecycle, metadata endpoint, delete endpoint, line-bounded reads/redaction, extension filtering policy, ripgrep integration, evaluation repositories, and dependency/setup reconciliation.
 
 **Goal:** safely load a repo and let code (not the LLM yet) list, read, and search it.
 

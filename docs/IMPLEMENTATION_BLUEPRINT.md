@@ -1,8 +1,10 @@
 # Implementation Blueprint --- Autonomous AI Software Engineer
 
-> **Status: Planning only.** This document describes proposed contracts
-> and tasks. It does not claim that any feature has been implemented.
-> Confirm proposed defaults in `DECISIONS.md` before coding.
+> **Status: Planning plus a partially implemented Phase 1 baseline.** The
+> current repository contains a FastAPI/read-only workspace slice; all
+> later agent, patch, sandbox, persistence, UI, and GitHub contracts remain
+> proposed. Confirm proposed defaults in `DECISIONS.md` before expanding the
+> implementation.
 
 ## 1. What we are building
 
@@ -86,6 +88,11 @@ changed in `DECISIONS.md`.
   -----------------------------------------------------------------------
 
 ## 3. Target folder structure
+
+The target structure below is not the current structure. The current code
+has core/zip_import.py, services/, tools/, schemas/, and workspace routes,
+but does not yet have the planned agent, sandbox, database, frontend,
+evaluation, or Docker directories.
 
 Create this structure incrementally. Do not create every file as an
 empty placeholder on day one.
@@ -597,6 +604,16 @@ rate limits, sandbox timeouts, and ambiguous test results.
 required yet.
 
 ## Phase 1 --- Safe repository ingestion and read-only tools
+
+### Current status
+
+- Implemented: backend bootstrap, health/root routes, settings, workspace
+  creation, ZIP upload, archive validation/extraction, repository file
+  listing, UTF-8 file reading, literal search, response schemas, and focused
+  API/security tests.
+- Remaining: dedicated path abstraction, workspace lifecycle/cleanup,
+  metadata/delete endpoints, line-bounded reads and redaction, evaluation
+  repositories, dependency reconciliation, and full integration verification.
 
 ### A. Bootstrap
 

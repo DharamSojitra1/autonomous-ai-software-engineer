@@ -2,6 +2,23 @@
 
 Security is a product requirement, not a prompt-only feature.
 
+## Implemented controls in the current baseline
+
+- Workspace IDs are UUIDs and are resolved under the configured workspace root.
+- Repository paths reject traversal, absolute paths, Windows drives, backslashes, and symlink access.
+- File listing skips common generated directories, selected environment files, symlinks, and files resolving outside the workspace.
+- File reads are limited by size, restricted to UTF-8 text, and reject selected environment files.
+- Code search is bounded by file size and result count and uses workspace-relative paths and line numbers.
+- ZIP uploads enforce an extension check, upload size limit, entry count limit, expanded-size limit, safe relative paths, duplicate-path rejection, symlink rejection, and encrypted-entry rejection.
+
+These controls are covered by repository tests in backend/tests/, but test execution was not performed during the documentation audit.
+
+## Security gaps still requiring implementation
+
+- No sandbox exists yet for running repository code.
+- No command policy, network isolation, resource limits, patch approval gate, audit trail, secret redaction pipeline, or GitHub authorization flow exists yet.
+- ZIP compression-ratio checks and broader secret scanning are not implemented.
+
 ## Threats to consider
 
 - Malicious instructions embedded in repository files, comments, READMEs, issues, or test output (prompt injection).

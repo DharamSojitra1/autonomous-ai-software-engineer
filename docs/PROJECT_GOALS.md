@@ -4,6 +4,10 @@
 
 Build a portfolio-grade Autonomous AI Software Engineer that helps developers investigate and resolve software tasks inside a code repository, with transparent evidence and human control.
 
+## Current implementation boundary
+
+The repository currently implements only the first read-only repository-understanding slice: FastAPI bootstrap, workspace creation, ZIP ingestion with safety validation, file listing, UTF-8 file reading, literal code search, and focused tests. The broader product vision remains planned; no agent reasoning loop, patch application, sandbox execution, frontend, persistence, or GitHub workflow is implemented.
+
 ## Problem
 
 A conventional chat assistant can explain code, but developers often still need to manually locate relevant files, trace a bug, prepare a patch, write regression tests, execute tests, and review the result.

@@ -31,3 +31,15 @@ Record significant decisions with status and rationale. Do not treat proposed op
 - **Candidates:** Python, FastAPI, Pydantic, LangGraph, Groq API, React, TypeScript.
 - **Open:** Repository connection method, database, sandbox technology, and hosting.
 - **Next step:** Validate requirements and record a decision before implementation.
+
+## DEC-005 — Phase 1 repository input baseline
+- **Status:** Implemented baseline; not a final product decision
+- **Decision in current code:** Use ZIP upload to create a UUID workspace under a configured filesystem root, then expose read-only list, read, and literal-search operations.
+- **Rationale:** This provides a small, locally testable repository-understanding slice without requiring GitHub credentials or consequential writes.
+- **Consequence:** The implementation must remain read-only until patch approval and sandbox decisions are accepted. ZIP lifecycle cleanup, persistence, and authorized remote repository input remain open.
+
+## DEC-006 — Phase 1 repository safety baseline
+- **Status:** Implemented baseline; further hardening required
+- **Decision in current code:** Reject traversal, absolute/drive paths, symlinks, selected secret files, unsafe ZIP entries, encrypted ZIP entries, duplicate archive paths, and configured size/result-limit violations.
+- **Rationale:** Establish basic repository-boundary protections before adding model-driven tools or code execution.
+- **Consequence:** These controls are not a substitute for the future isolated sandbox, command policy, secret redaction, or approval gate.

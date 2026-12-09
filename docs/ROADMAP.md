@@ -8,13 +8,17 @@
 - [ ] Review threat model and sandbox options
 - [ ] Record accepted architecture decisions
 
+Phase 0 remains open because the final repository input, supported language, sandbox, persistence, provider, and hosting decisions are not all accepted.
+
 ## Phase 1 — Read-only repository understanding
-- [ ] Create backend skeleton and health endpoint
-- [ ] Accept a local ZIP or authorized repository reference (decision pending)
-- [ ] Validate repository paths and file types
-- [ ] List files and search source safely
-- [ ] Show relevant snippets with path/line references
-- [ ] Add tests for path traversal and unsupported files
+- [x] Create backend skeleton and health endpoint
+- [x] Accept a local ZIP upload as the current repository input
+- [x] Validate archive paths, repository paths, and selected file safety boundaries
+- [x] List files and search source safely
+- [x] Show file contents and search matches with path/line references
+- [x] Add tests for path traversal, symlinks, archive safety, binary files, and size limits
+
+Phase 1 status: In progress. The current read-only slice is implemented, but dependency reconciliation, broader file-policy decisions, cleanup/lifecycle behavior, and evaluation repositories remain.
 
 ## Phase 2 — Investigation agent
 - [ ] Add bounded LangGraph workflow
