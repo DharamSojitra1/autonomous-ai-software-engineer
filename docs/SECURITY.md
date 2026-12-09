@@ -11,7 +11,7 @@ Security is a product requirement, not a prompt-only feature.
 - Code search is bounded by file size and result count and uses workspace-relative paths and line numbers.
 - ZIP uploads enforce an extension check, upload size limit, entry count limit, expanded-size limit, safe relative paths, duplicate-path rejection, symlink rejection, and encrypted-entry rejection.
 
-These controls are covered by repository tests in backend/tests/, but test execution was not performed during the documentation audit.
+These controls are covered by repository tests in backend/tests/, and pass locally (2026-12-09). The two symlink tests are skipped on Windows without symlink privileges, so symlink protection still needs verification on Linux/CI.
 
 ## Security gaps still requiring implementation
 

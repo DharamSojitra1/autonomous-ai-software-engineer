@@ -1,8 +1,11 @@
+# Keep in sync with the dependencies in ../pyproject.toml (the source of truth).
 # ==========================================
 # Web Framework
 # ==========================================
 fastapi
+fastapi-swagger-ui-theme>=0.1.0
 uvicorn[standard]
+python-multipart
 
 # ==========================================
 # Configuration and Environment

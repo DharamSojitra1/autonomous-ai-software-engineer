@@ -18,7 +18,7 @@ Phase 0 remains open because the final repository input, supported language, san
 - [x] Show file contents and search matches with path/line references
 - [x] Add tests for path traversal, symlinks, archive safety, binary files, and size limits
 
-Phase 1 status: In progress. The current read-only slice is implemented, but dependency reconciliation, broader file-policy decisions, cleanup/lifecycle behavior, and evaluation repositories remain.
+Phase 1 status: In progress. The current read-only slice is implemented, but broader file-policy decisions, cleanup/lifecycle behavior, and evaluation repositories remain.
 
 ## Phase 2 — Investigation agent
 - [ ] Add bounded LangGraph workflow

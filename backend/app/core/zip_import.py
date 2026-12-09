@@ -1,8 +1,9 @@
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from stat import S_ISLNK
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZipFile
 
 from app.config import get_settings
+
 
 class ArchiveValidationError(ValueError):
     """Raised when an uploaded archive violates workspace safety rules."""

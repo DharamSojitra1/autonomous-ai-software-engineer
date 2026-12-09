@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from app.config import get_settings
 
+
 def create_workspace() -> tuple[str, Path]:
     """Create an isolated directory for a repository workspace."""
     settings = get_settings()

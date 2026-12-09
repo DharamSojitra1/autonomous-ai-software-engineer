@@ -4,7 +4,7 @@
 
 The repository currently contains tests for health behavior, workspace creation and unique IDs, ZIP upload success/failure and traversal rejection, repository file listing, safe path resolution, symlink and secret-file rejection, UTF-8 and binary handling, read-size limits, case-sensitive and case-insensitive literal search, empty queries, result limits, and workspace repository API behavior.
 
-The audit inspected these tests but did not execute them. No passing test result is claimed here.
+On 2026-12-09, 29 tests passed and 2 symlink tests were skipped on Windows (symlink creation not permitted). Symlink protections therefore remain unverified on this machine.
 
 ## Testing layers
 

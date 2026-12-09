@@ -613,7 +613,7 @@ required yet.
   API/security tests.
 - Remaining: dedicated path abstraction, workspace lifecycle/cleanup,
   metadata/delete endpoints, line-bounded reads and redaction, evaluation
-  repositories, dependency reconciliation, and full integration verification.
+  repositories, and full integration verification.
 
 ### A. Bootstrap
 

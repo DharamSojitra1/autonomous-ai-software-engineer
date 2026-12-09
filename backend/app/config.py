@@ -1,8 +1,7 @@
-
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pathlib import Path
 
 
 class Settings(BaseSettings):
@@ -14,7 +13,6 @@ class Settings(BaseSettings):
     workspace_root: Path = (
         Path(__file__).resolve().parents[2] / "data" / "workspaces"
     )
-    max_upload_size_mb: int = 50
 
     model_config = SettingsConfigDict(
         env_file=".env",

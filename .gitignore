@@ -30,3 +30,6 @@ frontend/dist/
 # Local databases
 *.db
 *.sqlite3
+
+# Local runtime data (uploaded repository workspaces)
+data/

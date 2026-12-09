@@ -18,7 +18,7 @@
 | LLM provider | Groq API with a supported tool-calling model | Reasoning and tool selection | Proposed; verify current model and limits |
 | Repository integration | GitHub API / GitHub App or approved token | Repository access and optional pull requests | Open decision |
 | Code search | Python literal search over filtered UTF-8 files | Find bounded text matches with paths and line numbers | Implemented baseline |
-| Testing | pytest; Ruff configured in project metadata | Verify behavior and future patches | Tests/config present; execution unverified in audit |
+| Testing | pytest; Ruff configured in project metadata | Verify behavior and future patches | Implemented; tests and lint pass locally (2026-12-09) |
 | Execution isolation | Container or dedicated sandbox | Safely run untrusted repository code | Must be designed before execution features |
 | Frontend | React + TypeScript + Vite | Developer workspace UI | Proposed |
 | Styling | Tailwind CSS | UI styling | Proposed |
@@ -30,8 +30,7 @@
 ## Implemented dependency/configuration notes
 
 - pyproject.toml declares FastAPI, Uvicorn, Pydantic Settings, dotenv, LangChain, LangGraph, Groq integration, HTTPX, multipart support, pytest, pytest-asyncio, and Ruff.
-- backend/requirements.txt contains the main runtime and development packages, but should be reconciled with pyproject.toml before reproducible setup is documented.
-- The current application imports fastapi_swagger_ui_theme; this package is not visible in the dependency manifests and must be resolved before claiming a clean installation.
+- pyproject.toml is the dependency source of truth; backend/requirements.txt mirrors it, including fastapi-swagger-ui-theme (themed Swagger UI at /docs) and python-multipart (ZIP upload).
 
 ## LLM cost and provider policy
 

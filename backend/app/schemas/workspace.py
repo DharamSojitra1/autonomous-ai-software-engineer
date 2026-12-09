@@ -1,5 +1,6 @@
 from pydantic import BaseModel, ConfigDict
 
+
 class WorkspaceCreateResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

@@ -20,7 +20,7 @@ This document is the concise handoff context for a new chat or AI assistant. Kee
 
 - Phase: Phase 1 — read-only repository understanding, in progress.
 - A FastAPI backend baseline is present and includes health/root routes, workspace creation, ZIP upload, safe archive extraction, file listing, UTF-8 file reading, and literal code search.
-- Tests exist for the implemented health, workspace, repository, upload, and security behavior. They were not executed during the documentation audit.
+- Tests exist for the implemented health, workspace, repository, upload, and security behavior. On 2026-12-09, 29 tests passed and 2 symlink tests were skipped on Windows (symlink creation not permitted); Ruff lint passes.
 - No LLM investigation loop, patch proposal/application flow, sandboxed test runner, frontend, database, authentication, or GitHub integration has been verified.
 - Product requirements and safety boundaries still need to be agreed before consequential automation is added.
 - The user prefers to understand the project and its design before rushing into implementation.
@@ -52,7 +52,7 @@ Do not copy the entire previous project by default. Inspect source code, license
 - Workspace storage defaults to data/workspaces and is configurable through settings.
 - The implemented read-only repository service ignores common generated directories and selected environment files, rejects traversal and symlink access, limits file reads/searches, and returns workspace-relative paths.
 - ZIP validation rejects empty archives, unsafe paths, duplicate paths, symlinks, encrypted entries, excessive entry counts, and excessive expanded size.
-- Known follow-up checks: the app imports fastapi_swagger_ui_theme, but that dependency is not listed in the visible dependency manifests; max_upload_size_mb is declared twice in backend/app/config.py. These are documented for a future code-maintenance task and were not changed here.
+- Resolved on 2026-12-09: fastapi-swagger-ui-theme and python-multipart are declared in the dependency manifests, the duplicate max_upload_size_mb setting was removed, and local data/ is git-ignored.
 
 ## Update policy
 

@@ -45,7 +45,7 @@ def test_read_workspace_file_api(tmp_path: Path, monkeypatch):
     data = response.json()
     assert data["path"] == "main.py"
     assert data["content"] == "print('hello')\n"
-    assert data["size_bytes"] == len("print('hello')\n".encode("utf-8"))
+    assert data["size_bytes"] == len(b"print('hello')\n")
 
 
 def test_search_workspace_code_api(tmp_path: Path, monkeypatch):

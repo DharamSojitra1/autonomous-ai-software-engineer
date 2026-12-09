@@ -10,6 +10,7 @@ description = "An AI agent that investigates bugs, proposes code patches, and ru
 requires-python = ">=3.11"
 dependencies = [
     "fastapi",
+    "fastapi-swagger-ui-theme>=0.1.0",
     "uvicorn[standard]",
     "pydantic-settings",
     "python-dotenv",
@@ -36,6 +37,10 @@ asyncio_mode = "auto"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+src = ["backend"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
 
 
 [tool.setuptools.packages.find]

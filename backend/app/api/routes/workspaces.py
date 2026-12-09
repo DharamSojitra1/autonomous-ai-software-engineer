@@ -1,23 +1,28 @@
-from fastapi import APIRouter, HTTPException, status, File, UploadFile, Query
-from app.services.workspace_service import create_workspace
-from zipfile import BadZipFile, ZipFile
-from app.config import get_settings
-from app.core.zip_import import validate_archive, extract_archive, ArchiveValidationError
+import shutil
 from pathlib import Path
+from typing import Annotated
 from uuid import UUID
+from zipfile import BadZipFile, ZipFile
+
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
+
+from app.config import get_settings
+from app.core.zip_import import ArchiveValidationError, extract_archive, validate_archive
 from app.schemas.workspace import (
-    WorkspaceCreateResponse,
-    WorkspaceFilesResponse,
-    WorkspaceFileResponse,
     CodeSearchResponse,
+    WorkspaceCreateResponse,
+    WorkspaceFileResponse,
+    WorkspaceFilesResponse,
 )
 from app.services.repository_service import (
     list_repository_files,
     read_repository_file,
     search_repository_code,
 )
+from app.services.workspace_service import create_workspace
 
 router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
+
 
 @router.post(
     "",
@@ -26,7 +31,7 @@ router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
 )
 async def create_workspace_endpoint() -> WorkspaceCreateResponse:
     try:
-        workspace_id, workspace_path = create_workspace()
+        workspace_id, _ = create_workspace()
     except OSError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -44,9 +49,7 @@ async def create_workspace_endpoint() -> WorkspaceCreateResponse:
     response_model=WorkspaceCreateResponse,
     status_code=status.HTTP_201_CREATED,
 )
-def upload_workspace(file: UploadFile = File(...)) -> WorkspaceCreateResponse:
-    import shutil
-
+def upload_workspace(file: Annotated[UploadFile, File()]) -> WorkspaceCreateResponse:
     settings = get_settings()
     workspace_id: str | None = None
     workspace_path = None
