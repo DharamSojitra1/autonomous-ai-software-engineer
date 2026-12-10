@@ -93,6 +93,12 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Checks run:** `tsc -b`, Vitest 23 passed, `vite build` passes. Checked in the browser against a mocked API (upload → run → report → patch → approve): desktop dark and light, 375px mobile (no horizontal scroll). Not checked against the real backend or a screen reader.
 - **Next action:** Developer review of the design; optional follow-ups in `docs/UI_DESIGN.md` §8 (command palette, syntax highlighting, deep links).
 
+### 2026-12-10 — UI v2: product shell
+- **Goal:** Make the UI feel like a product rather than a form (developer feedback on the first redesign).
+- **Changes:** New structure (docs/UI_DESIGN.md §3): app sidebar (New task, current repository, run list, safety note); home composer (drag-and-drop ZIP that uploads immediately, task box, Investigate / Investigate + fix segmented control, `Ctrl/⌘+Enter`, example tasks, how-it-works cards); run page (header with status/mode/model/duration/tokens, phase tracker derived from events, Activity / Report / Patch review tabs that open on the most useful one); patch review with diff + side panel (tests, download, audit timeline) and a sticky approve/reject/apply bar; toasts; error card for failed runs. New components `Sidebar`, `Composer`, `RunView`, `Toasts`; review comment is now a single-line input.
+- **Checks run:** `tsc -b`, Vitest 31 passed (new tests for phase tracking, default tab and the composer), `vite build` passes. Walked through in the browser with a mocked API: upload → example task → Ctrl+Enter → live run → auto-switch to Patch review → approve; failed run from history; 1440px (two-column patch view), narrow pane and 375px mobile (no horizontal scroll). Not checked against the real backend.
+- **Next action:** Developer review; command palette and deep links remain optional.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title

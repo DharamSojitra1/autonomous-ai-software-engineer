@@ -43,29 +43,39 @@ Dark is the default (the skill lists light-by-default as an anti-pattern for dev
 
 **Icons:** one inline SVG set (Lucide-style, 1.75 stroke) in `components/Icon.tsx`; no emoji as icons, no icon dependency. Decorative icons are `aria-hidden`.
 
-## 3. Information architecture
+## 3. Information architecture (v2 — product shell)
 
-The product loop (upload → task → progress → report → patch → tests) becomes a single-page **review console**:
+v1 was one long page of numbered form cards. v2 is structured like a product (Linear / Vercel / agent IDEs): a persistent app sidebar, a **home composer** to start work, and a **run page** per run.
 
 ```
-┌────────────────────────────────────────────────────────────────┐
-│ ◆ AI Software Engineer        workspace 1a2b…   ● running      │  top bar: identity + live run status
-├──────────────┬─────────────────────────────────────────────────┤
-│ WORKFLOW     │  ① Repository   [drop/choose ZIP]  [Upload]     │
-│ ① Repository │  ② Task         [textarea] [x] propose fix      │
-│ ② Task       │                 [Start] [Cancel]                │
-│ ③ Progress   │  ③ Progress     live agent log (terminal pane)  │
-│ ④ Report     │  ④ Report       summary · findings · stats      │
-│ ⑤ Patch      │  ⑤ Patch        banner · files · diff · tests   │
-│              │                 · approve/reject · apply · audit│
-│ RUN HISTORY  │                                                 │
-│ · run …      │                                                 │
-└──────────────┴─────────────────────────────────────────────────┘
+┌──────────────┬──────────────────────────────────────────────────────┐
+│ ◆ AI SWE     │  HOME (no run open)                                  │
+│ [+ New task] │        ⛨ Sandboxed · human-approved patches          │
+│              │        What should we fix today?                     │
+│ REPOSITORY   │   ┌────────────────────────────────────────────┐     │
+│ login.zip  ✓ │   │ [drop a .zip here / repo chip ✓]           │     │
+│ [Change]     │   │ Describe the bug or task…                  │     │
+│              │   │ (Investigate|Investigate + fix)  Ctrl+↵ [Run]│   │
+│ RUNS         │   └────────────────────────────────────────────┘     │
+│ ● Login fails│   Try: [example] [example] [example]                 │
+│ ● CSV export │   Investigate → Propose → Verify → Approve (cards)   │
+│              ├──────────────────────────────────────────────────────┤
+│              │  RUN PAGE                                            │
+│ ⛨ sandboxed  │  Users cannot log in when…        ● completed  fix   │
+│              │  model · 38s · 43,440 tokens · 12 tool calls         │
+│              │  ✓ Investigate ── ✓ Propose ── ✓ Test ── ● Review    │
+│              │  [Activity 16] [Report] [Patch review · proposed]    │
+│              │  tab content … ; patch review = diff + side panel,   │
+│              │  sticky decision bar (comment · Approve · Reject)    │
+└──────────────┴──────────────────────────────────────────────────────┘
 ```
 
-- **Sidebar (≥1024px):** a stepper showing each stage as done / current / locked, with anchor links, plus run history. Below 1024px it collapses above the content (no horizontal scroll at 375px).
-- **Cards:** each stage is a numbered card. Locked stages stay visible but dimmed, so the whole loop is legible from the start.
-- **One primary action per view:** Upload, then Start, then Approve, then Apply. Reject and Cancel are secondary; Apply is visually separated.
+- **Sidebar:** brand, one "New task" button, the current repository (name, workspace id, change), the run list with status dots, and the safety note. Below 1024px it stacks above the content and the run list is capped in height.
+- **Home composer:** one card holds everything needed to start: drag-and-drop or choose a ZIP (uploads immediately), the task, a segmented mode control, and Start (`Ctrl/⌘+Enter`). Example tasks fill the textbox. A 4-step "how it works" row explains the loop and its safety guarantees.
+- **Run page:** a header (task, status, mode, model, duration, tokens), a **phase tracker** (Investigate → Propose → Test → Review, or Investigate → Report) derived from live events, and **tabs**: Activity, Report, Patch review. The page opens on the most useful tab: Activity while running, Patch review when a fix run produced a patch, otherwise Report.
+- **Patch review:** status banner, then a two-column layout on wide screens (diff on the left; tests, download and audit on the right). The approve/reject decision sits in a sticky bar so it stays reachable while reading a long diff.
+- **Toasts:** short confirmations (uploaded, run started, approved, applied) bottom-right, `aria-live="polite"`; errors also show inline next to their control.
+- **One primary action per view:** Start on home; Approve, then Apply on the patch. Reject is a danger-outline button; Cancel is secondary.
 
 ## 4. Key components
 
@@ -91,8 +101,10 @@ Libraries: `gsap` + `@gsap/react` (GSAP and its plugins are free under the curre
 
 | Moment | Animation | Timing |
 |---|---|---|
-| Page load | Header, sidebar and cards rise 12px and fade in, staggered | 0.45s, stagger 0.06s, `power2.out` |
-| New card unlocked (report, patch) | Card rises 16px and fades in | 0.4s |
+| Page load | Sidebar slides in, home hero/composer/cards rise 12px and fade in, staggered | 0.45s, stagger 0.06s, `power2.out` |
+| Open a run / switch tab | Run header and tab panel rise 8px and fade in | 0.3s |
+| Phase reached | Tracker node scales from 0.6 | 0.35s, `back.out(2)` |
+| Toast | Slides up 12px and fades in | 0.3s |
 | New agent log line | Line slides in 8px from the left | 0.25s |
 | Patch status change | Banner scales from 0.98 and fades in | 0.3s |
 | Running status | CSS pulse on the status dot only (disabled under reduced motion) | 1.6s loop |
@@ -116,7 +128,11 @@ Libraries: `gsap` + `@gsap/react` (GSAP and its plugins are free under the curre
 | `frontend/src/styles.css` | Tokens (dark + light), layout shell, components |
 | `frontend/src/motion.ts` | GSAP registration, `useGSAP` re-export, reduced-motion `matchMedia` helper |
 | `frontend/src/components/Icon.tsx` | Inline SVG icon set |
-| `frontend/src/App.tsx` | Shell: top bar, sidebar stepper + history, stage cards, page-load timeline |
+| `frontend/src/App.tsx` | State, data loading, SSE; picks home or run page; toasts |
+| `frontend/src/components/Sidebar.tsx` | App sidebar: new task, repository, runs |
+| `frontend/src/components/Composer.tsx` | Home: hero, upload drop zone, task composer, examples, how-it-works |
+| `frontend/src/components/RunView.tsx` | Run header, phase tracker, tabs |
+| `frontend/src/components/Toasts.tsx` | Toast stack |
 | `frontend/src/components/EventLog.tsx` | Terminal log with typed lines and slide-in |
 | `frontend/src/components/ReportView.tsx` | Findings cards and stats |
 | `frontend/src/components/PatchReview.tsx` | Banner animation, grouped actions |
@@ -124,7 +140,7 @@ Libraries: `gsap` + `@gsap/react` (GSAP and its plugins are free under the curre
 
 ## 8. Out of scope / later
 
-- Command palette and keyboard shortcuts (recommended by the skill for developer tools).
+- Command palette and more keyboard shortcuts (only `Ctrl/⌘+Enter` to start exists).
 - Syntax highlighting inside diffs (needs a highlighter dependency; deferred).
 - Deep links per run/patch (needs routing).
 - Virtualizing very long agent logs (current runs are bounded by iteration limits).

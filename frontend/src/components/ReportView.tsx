@@ -4,10 +4,17 @@ import { Icon } from "./Icon";
 export function ReportView({ run }: { run: Run }) {
   const report = run.report;
   if (!report) {
-    return (
-      <p className={run.error ? "error" : "muted"} role={run.error ? "alert" : undefined}>
-        {run.error ? `No report: ${run.error}` : "No report."}
-      </p>
+    return run.error ? (
+      <div className="empty-state empty-state-bad" role="alert">
+        <Icon name="alert" size={22} />
+        <strong>This run ended without a report</strong>
+        <p>{run.error}</p>
+      </div>
+    ) : (
+      <div className="empty-state">
+        <Icon name="info" size={22} />
+        <p>No report was produced{run.status === "cancelled" ? " because the run was cancelled" : ""}.</p>
+      </div>
     );
   }
   const stats = run.stats;
