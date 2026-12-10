@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS runs (
     id TEXT PRIMARY KEY,
     workspace_id TEXT NOT NULL,
     task TEXT NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'investigate',
     status TEXT NOT NULL,
     model TEXT,
     created_at TEXT NOT NULL,
@@ -37,6 +38,34 @@ CREATE TABLE IF NOT EXISTS run_events (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_events_run ON run_events(run_id, id);
+CREATE TABLE IF NOT EXISTS patches (
+    id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL REFERENCES runs(id) ON DELETE CASCADE,
+    workspace_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    edits_json TEXT NOT NULL,
+    validation_json TEXT NOT NULL,
+    diff TEXT NOT NULL,
+    diff_sha256 TEXT NOT NULL,
+    base_fingerprint TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_patches_run ON patches(run_id);
+CREATE TABLE IF NOT EXISTS patch_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    patch_id TEXT NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
+    action TEXT NOT NULL,
+    result TEXT NOT NULL,
+    diff_sha256 TEXT,
+    base_fingerprint TEXT,
+    actor TEXT NOT NULL,
+    comment TEXT,
+    detail TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_patch_audit_patch ON patch_audit(patch_id, id);
 """
 
 _initialized: set[Path] = set()
@@ -51,6 +80,14 @@ def _db_path() -> Path:
     return Path(get_settings().database_path)
 
 
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Small additive migrations for databases created by earlier versions."""
+    run_columns = {row[1] for row in conn.execute("PRAGMA table_info(runs)")}
+    if "mode" not in run_columns:
+        conn.execute("ALTER TABLE runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'investigate'")
+    conn.commit()
+
+
 @contextmanager
 def connect() -> Iterator[sqlite3.Connection]:
     path = _db_path()
@@ -59,6 +96,7 @@ def connect() -> Iterator[sqlite3.Connection]:
             path.parent.mkdir(parents=True, exist_ok=True)
             with closing(sqlite3.connect(path)) as conn:
                 conn.executescript(_SCHEMA)
+                _migrate(conn)
             _initialized.add(path)
 
     with closing(sqlite3.connect(path, timeout=10)) as conn:
@@ -68,13 +106,15 @@ def connect() -> Iterator[sqlite3.Connection]:
             yield conn
 
 
-def insert_run(run_id: str, workspace_id: str, task: str, model: str) -> None:
+def insert_run(
+    run_id: str, workspace_id: str, task: str, model: str, mode: str = "investigate"
+) -> None:
     stamp = now_iso()
     with connect() as conn:
         conn.execute(
-            "INSERT INTO runs (id, workspace_id, task, status, model, created_at, updated_at)"
-            " VALUES (?, ?, ?, 'queued', ?, ?, ?)",
-            (run_id, workspace_id, task, model, stamp, stamp),
+            "INSERT INTO runs (id, workspace_id, task, mode, status, model, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, 'queued', ?, ?, ?)",
+            (run_id, workspace_id, task, mode, model, stamp, stamp),
         )
 
 
@@ -153,3 +193,92 @@ def fail_interrupted_runs() -> int:
             ("The server restarted before this run finished.", now_iso()),
         )
         return cursor.rowcount
+
+
+# --- Patches ---------------------------------------------------------------
+
+
+def insert_patch(patch: dict[str, Any]) -> None:
+    stamp = now_iso()
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO patches (id, run_id, workspace_id, status, summary, edits_json,"
+            " validation_json, diff, diff_sha256, base_fingerprint, created_at, updated_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                patch["id"],
+                patch["run_id"],
+                patch["workspace_id"],
+                patch["status"],
+                patch["summary"],
+                json.dumps(patch["edits"]),
+                json.dumps(patch["validation"]),
+                patch["diff"],
+                patch["diff_sha256"],
+                patch["base_fingerprint"],
+                stamp,
+                stamp,
+            ),
+        )
+
+
+def _row_to_patch(row: sqlite3.Row) -> dict[str, Any]:
+    patch = dict(row)
+    patch["edits"] = json.loads(patch.pop("edits_json"))
+    patch["validation"] = json.loads(patch.pop("validation_json"))
+    return patch
+
+
+def get_patch(patch_id: str) -> dict[str, Any] | None:
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM patches WHERE id = ?", (patch_id,)).fetchone()
+    return _row_to_patch(row) if row else None
+
+
+def list_patches(run_id: str) -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM patches WHERE run_id = ? ORDER BY created_at", (run_id,)
+        ).fetchall()
+    return [_row_to_patch(row) for row in rows]
+
+
+def update_patch(patch_id: str, *, status: str, validation: dict[str, Any] | None = None) -> None:
+    with connect() as conn:
+        if validation is None:
+            conn.execute(
+                "UPDATE patches SET status = ?, updated_at = ? WHERE id = ?",
+                (status, now_iso(), patch_id),
+            )
+        else:
+            conn.execute(
+                "UPDATE patches SET status = ?, validation_json = ?, updated_at = ? WHERE id = ?",
+                (status, json.dumps(validation), now_iso(), patch_id),
+            )
+
+
+def insert_patch_audit(
+    patch_id: str,
+    *,
+    action: str,
+    result: str,
+    actor: str,
+    diff_sha256: str | None = None,
+    base_fingerprint: str | None = None,
+    comment: str | None = None,
+    detail: str | None = None,
+) -> None:
+    with connect() as conn:
+        conn.execute(
+            "INSERT INTO patch_audit (patch_id, action, result, diff_sha256, base_fingerprint,"
+            " actor, comment, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (patch_id, action, result, diff_sha256, base_fingerprint, actor, comment, detail, now_iso()),
+        )
+
+
+def list_patch_audit(patch_id: str) -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM patch_audit WHERE patch_id = ? ORDER BY id", (patch_id,)
+        ).fetchall()
+    return [dict(row) for row in rows]

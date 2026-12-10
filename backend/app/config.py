@@ -50,6 +50,13 @@ class Settings(BaseSettings):
     agent_max_parallel_runs: int = 2
     agent_max_task_chars: int = 4_000
 
+    # Patch proposals (Phase 3).
+    max_patch_files: int = 10
+    max_patch_edits: int = 20
+    max_patch_diff_chars: int = 60_000
+    agent_max_patch_attempts: int = 3
+    agent_max_patch_iterations: int = 8
+
 
 @lru_cache
 def get_settings() -> Settings:

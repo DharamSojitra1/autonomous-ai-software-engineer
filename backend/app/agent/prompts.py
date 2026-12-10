@@ -39,3 +39,19 @@ def task_message(task: str, file_overview: str) -> str:
         f"<files>\n{file_overview}\n</files>\n\n"
         f"{PLAN_INSTRUCTION}"
     )
+
+PROPOSE_INSTRUCTION = """\
+Now propose a minimal fix by calling submit_patch. The patch is NOT applied; a human
+reviews it first. Rules:
+- Each edit replaces exactly one occurrence of old_text in the file. Copy old_text exactly
+  from the file content, WITHOUT the line-number prefixes (like "   12| ") that read_file
+  shows, and with the original indentation. Read the file again if unsure.
+- To create a new file, use an empty old_text.
+- Only edit files you have read. Keep the change as small as possible.
+- Include a regression test that fails with the bug and passes with the fix (add a test
+  function to an existing test file, or create a new file under tests/).
+- Do not weaken or delete existing tests. Never edit .env, .git, or secrets."""
+
+PATCH_NUDGE = """\
+You did not call a tool. Call submit_patch with your proposed edits, or read more code
+with the tools first."""

@@ -28,6 +28,12 @@ def main() -> int:
     parser.add_argument("--task", action="append", help="Task id to run (repeatable).")
     parser.add_argument("--limit", type=int, help="Run only the first N tasks.")
     parser.add_argument("--pause", type=float, default=0.0, help="Seconds between tasks.")
+    parser.add_argument(
+        "--mode",
+        choices=["investigate", "fix"],
+        default="investigate",
+        help="'fix' also asks for a patch and checks it against the task's tests.",
+    )
     args = parser.parse_args()
 
     tasks = load_tasks()
@@ -47,11 +53,18 @@ def main() -> int:
             f"{flag} {result.task_id:<22} status={result.status:<9} "
             f"P={result.precision:.2f} R={result.recall:.2f} verified_hit={result.verified_hit} "
             f"tools={result.tool_calls} {result.seconds}s"
+            + (
+                f" patch={result.patch_status} fixes_bug={result.patch_fixes_bug}"
+                if args.mode == "fix"
+                else ""
+            )
             + (f" UNSAFE={result.unsafe_attempts}" if result.unsafe_attempts else "")
             + (f" error={result.error}" if result.error else "")
         )
 
-    payload = run_eval(tasks, create_chat_model, pause_seconds=args.pause, on_result=show)
+    payload = run_eval(
+        tasks, create_chat_model, pause_seconds=args.pause, mode=args.mode, on_result=show
+    )
     path = save_results(payload)
     print("\nSummary:", payload["summary"])
     print(f"Saved: {path}")

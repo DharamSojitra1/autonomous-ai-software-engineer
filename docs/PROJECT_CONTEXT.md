@@ -18,11 +18,11 @@ This document is the concise handoff context for a new chat or AI assistant. Kee
 
 ## Current status
 
-- Phase: Phases 1 and 2 implemented and tested (2026-12-09); next is the real-LLM baseline evaluation, then Phase 3 (patch proposal).
+- Phase: Phases 1–3 implemented and tested (2026-12-10); next is the real-LLM baseline evaluation (investigate and fix mode), then Phase 4 (sandboxed test execution).
 - A FastAPI backend baseline is present and includes health/root routes, workspace creation, ZIP upload, safe archive extraction, file listing, UTF-8 file reading, and literal code search.
 - Tests exist for the implemented health, workspace, repository, upload, and security behavior. On 2026-12-09, 29 tests passed and 2 symlink tests were skipped on Windows (symlink creation not permitted); Ruff lint passes.
 - The read-only investigation agent, SQLite run history, SSE streaming, a minimal /ui page and the evaluation dataset/harness exist and are tested with a scripted fake LLM. No real-LLM run has been measured (no GROQ_API_KEY was configured).
-- No patch proposal/application flow, sandboxed test runner, authentication, or GitHub integration exists.
+- Fix mode proposes validated patches; approved patches can be applied to the workspace copy through the React review UI. No sandboxed test runner, authentication, or GitHub integration exists.
 - Product requirements and safety boundaries still need to be agreed before consequential automation is added.
 - The user prefers to understand the project and its design before rushing into implementation.
 - Cost matters: start with available free LLM API access where feasible, including a compatible Groq model, while respecting changing quotas and model capabilities.

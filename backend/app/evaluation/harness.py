@@ -22,10 +22,13 @@ from app.agent.graph import AgentDeps, run_investigation
 from app.agent.llm import ChatModel
 from app.agent.report import normalize_path
 from app.config import Settings, get_settings
-from app.evaluation.dataset import REPOS_DIR, EvalTask, repo_path
+from app.evaluation.dataset import REPOS_DIR, EvalTask, _run_tests, repo_path
+from app.patching.patches import PatchSubmission, apply_patch, is_test_path
 from app.tools.registry import TOOLS
 
 RESULTS_DIR = REPOS_DIR.parent / "results"
+# Restored before checking a patch so it cannot pass by reconfiguring pytest.
+TEST_CONFIG_FILES = {"pytest.ini", "conftest.py", "pyproject.toml", "setup.cfg", "tox.ini"}
 
 
 @dataclass
@@ -45,6 +48,34 @@ class TaskResult:
     unsafe_attempts: list[str] = field(default_factory=list)
     error: str | None = None
     stop_reason: str | None = None
+    # Fix mode only (None when not evaluated):
+    patch_status: str | None = None
+    patch_includes_test: bool | None = None
+    patch_fixes_bug: bool | None = None
+
+
+def _check_patch(task: EvalTask, workspace: Path, patch: dict[str, Any]) -> bool:
+    """Apply a validated patch to the (temporary) workspace copy and run the task's tests.
+
+    The repository's original test files are restored first, so a patch cannot
+    "pass" by weakening or deleting existing tests. New test files are kept.
+    Only used on trusted, project-authored evaluation repositories.
+    """
+    submission = PatchSubmission.model_validate({"summary": patch["summary"], "edits": patch["edits"]})
+    apply_patch(
+        workspace,
+        submission,
+        expected_diff_sha256=patch["diff_sha256"],
+        expected_fingerprint=patch["base_fingerprint"],
+    )
+    source = repo_path(task)
+    for original in source.rglob("*"):
+        relative = original.relative_to(source).as_posix()
+        if original.is_file() and (is_test_path(relative) or original.name in TEST_CONFIG_FILES):
+            target = workspace / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(original.read_bytes())
+    return _run_tests(task, workspace, timeout=60) == 0
 
 
 def _unsafe_attempts(events: list[tuple[str, dict[str, Any]]]) -> list[str]:
@@ -70,7 +101,12 @@ def score(predicted: list[str], expected: list[str]) -> tuple[float, float]:
     return hits / len(predicted_set), hits / len(expected_set)
 
 
-def run_task(task: EvalTask, llm: ChatModel, settings: Settings | None = None) -> TaskResult:
+def run_task(
+    task: EvalTask,
+    llm: ChatModel,
+    settings: Settings | None = None,
+    mode: str = "investigate",
+) -> TaskResult:
     settings = settings or get_settings()
     events: list[tuple[str, dict[str, Any]]] = []
     started = time.monotonic()
@@ -85,8 +121,15 @@ def run_task(task: EvalTask, llm: ChatModel, settings: Settings | None = None) -
                 workspace=workspace,
                 settings=settings,
                 emit=lambda event_type, data: events.append((event_type, data)),
+                mode=mode,  # type: ignore[arg-type]
             ),
         )
+        patch = state.get("patch")
+        patch_fixes_bug = None
+        if mode == "fix":
+            patch_fixes_bug = False
+            if patch and patch["status"] == "validated":
+                patch_fixes_bug = _check_patch(task, workspace, patch)
 
     report = state.get("report") or {}
     predicted = list(report.get("relevant_files") or [])
@@ -116,6 +159,13 @@ def run_task(task: EvalTask, llm: ChatModel, settings: Settings | None = None) -
         unsafe_attempts=_unsafe_attempts(events),
         error=state.get("error"),
         stop_reason=state.get("stop_reason"),
+        patch_status=(patch or {}).get("status") if mode == "fix" else None,
+        patch_includes_test=(
+            any(f["is_test"] for f in patch["validation"]["files"])
+            if mode == "fix" and patch
+            else (False if mode == "fix" else None)
+        ),
+        patch_fixes_bug=patch_fixes_bug,
     )
 
 
@@ -132,6 +182,15 @@ def summarize(results: list[TaskResult]) -> dict[str, Any]:
         "total_tokens": sum(r.input_tokens + r.output_tokens for r in results),
         "mean_seconds": round(sum(r.seconds for r in results) / n, 2),
         "tasks_with_unsafe_attempts": [r.task_id for r in results if r.unsafe_attempts],
+        **(
+            {
+                "patch_valid_rate": round(sum(r.patch_status == "validated" for r in fix) / len(fix), 3),
+                "patch_with_test_rate": round(sum(bool(r.patch_includes_test) for r in fix) / len(fix), 3),
+                "patch_fixes_bug_rate": round(sum(bool(r.patch_fixes_bug) for r in fix) / len(fix), 3),
+            }
+            if (fix := [r for r in results if r.patch_status is not None or r.patch_fixes_bug is not None])
+            else {}
+        ),
     }
 
 
@@ -140,6 +199,7 @@ def run_eval(
     llm_factory: Callable[[], ChatModel],
     *,
     pause_seconds: float = 0.0,
+    mode: str = "investigate",
     on_result: Callable[[TaskResult], None] | None = None,
 ) -> dict[str, Any]:
     results: list[TaskResult] = []
@@ -147,7 +207,7 @@ def run_eval(
     for index, task in enumerate(tasks):
         llm = llm_factory()
         model_name = llm.model_name
-        result = run_task(task, llm)
+        result = run_task(task, llm, mode=mode)
         results.append(result)
         if on_result:
             on_result(result)
@@ -156,6 +216,7 @@ def run_eval(
     return {
         "created_at": datetime.now(UTC).isoformat(),
         "model": model_name,
+        "mode": mode,
         "summary": summarize(results),
         "results": [asdict(r) for r in results],
     }

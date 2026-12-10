@@ -1,0 +1,59 @@
+import type { AuditEntry, Patch, PatchDiff, Run, RunEvent, RunMode } from "./types";
+
+const API = "/api/v1";
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API}${path}`, init);
+  const body = response.status === 204 ? null : await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail = body && typeof body.detail === "string" ? body.detail : `HTTP ${response.status}`;
+    throw new ApiError(detail, response.status);
+  }
+  return body as T;
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const api = {
+  uploadWorkspace(file: File) {
+    const form = new FormData();
+    form.append("file", file);
+    return request<{ workspace_id: string }>("/workspaces/upload", { method: "POST", body: form });
+  },
+  createRun(workspaceId: string, task: string, mode: RunMode) {
+    return request<Run>("/runs", json("POST", { workspace_id: workspaceId, task, mode }));
+  },
+  getRun: (runId: string) => request<Run>(`/runs/${runId}`),
+  listRuns: (workspaceId: string) =>
+    request<Run[]>(`/runs?workspace_id=${encodeURIComponent(workspaceId)}`),
+  listEvents: (runId: string) =>
+    request<{ events: RunEvent[] }>(`/runs/${runId}/events`).then((body) => body.events),
+  cancelRun: (runId: string) => request<Run>(`/runs/${runId}/cancel`, { method: "POST" }),
+  listPatches: (runId: string) => request<Patch[]>(`/runs/${runId}/patches`),
+  getPatchDiff: (patchId: string) => request<PatchDiff>(`/patches/${patchId}/diff`),
+  revalidatePatch: (patchId: string) => request<Patch>(`/patches/${patchId}/validate`, { method: "POST" }),
+  decidePatch(patchId: string, decision: "approve" | "reject", diffSha256: string, comment: string) {
+    return request<Patch>(
+      `/patches/${patchId}/approval`,
+      json("POST", { decision, diff_sha256: diffSha256, comment: comment || null }),
+    );
+  },
+  applyPatch: (patchId: string) => request<Patch>(`/patches/${patchId}/apply`, { method: "POST" }),
+  getAudit: (patchId: string) => request<AuditEntry[]>(`/patches/${patchId}/audit`),
+  streamUrl: (runId: string) => `${API}/runs/${runId}/stream`,
+};
+
+export type Api = typeof api;

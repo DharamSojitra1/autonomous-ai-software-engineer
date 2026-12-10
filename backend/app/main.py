@@ -4,10 +4,12 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi_swagger_ui_theme import setup_swagger_ui_theme
 
 from app.api.routes.health import router as health_router
+from app.api.routes.patches import router as patches_router
 from app.api.routes.runs import router as runs_router
 from app.api.routes.workspaces import router as workspaces_router
 from app.config import get_settings
@@ -48,13 +50,23 @@ setup_swagger_ui_theme(app)
 app.include_router(health_router)
 app.include_router(workspaces_router, prefix=settings.api_v1_prefix)
 app.include_router(runs_router, prefix=settings.api_v1_prefix)
+app.include_router(patches_router, prefix=settings.api_v1_prefix)
 
-UI_FILE = Path(__file__).resolve().parent / "static" / "index.html"
+# The React app (frontend/) is built into frontend/dist and served at /ui.
+FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
+if (FRONTEND_DIST / "index.html").is_file():
+    app.mount("/ui", StaticFiles(directory=FRONTEND_DIST, html=True), name="ui")
+else:
 
-@app.get("/ui", include_in_schema=False)
-async def ui() -> FileResponse:
-    return FileResponse(UI_FILE, media_type="text/html")
+    @app.get("/ui", include_in_schema=False)
+    async def ui_not_built() -> HTMLResponse:
+        return HTMLResponse(
+            "<!DOCTYPE html><title>UI not built</title><p>The web UI has not been built. "
+            "Run <code>npm install</code> and <code>npm run build</code> in <code>frontend/</code>, "
+            "or use <code>npm run dev</code> during development.</p>",
+            status_code=503,
+        )
 
 
 @app.get("/")

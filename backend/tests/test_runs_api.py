@@ -220,9 +220,12 @@ def test_interrupted_runs_marked_failed_on_startup(workspace):
     assert "restarted" in run["error"]
 
 
-def test_ui_page_served():
-    response = client.get("/ui")
+def test_ui_served_or_explains_how_to_build():
+    response = client.get("/ui/", follow_redirects=True)
 
-    assert response.status_code == 200
-    assert "Start investigation" in response.text
-    assert "innerHTML" not in response.text
+    if response.status_code == 200:
+        assert '<div id="root">' in response.text
+    else:
+        assert response.status_code in (404, 503)
+        fallback = client.get("/ui")
+        assert fallback.status_code == 503 and "npm run build" in fallback.text

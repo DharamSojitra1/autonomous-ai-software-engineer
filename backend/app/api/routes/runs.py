@@ -34,7 +34,7 @@ def create_run_endpoint(body: RunCreateRequest) -> RunResponse:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     try:
-        run = run_manager.create_run(body.workspace_id, task)
+        run = run_manager.create_run(body.workspace_id, task, body.mode)
     except InvalidWorkspaceIdError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid workspace ID."

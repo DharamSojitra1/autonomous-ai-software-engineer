@@ -67,3 +67,22 @@ Record significant decisions with status and rationale. Do not treat proposed op
 - **Decision in current code:** A single static HTML page with vanilla JavaScript served at `/ui`; it renders all model and repository text with `textContent`.
 - **Rationale:** Meets the Phase 2 "minimal frontend" goal without adding Node tooling before the Phase 3 diff-review UI needs it.
 - **Consequence:** Replace it with the React app when Phase 3 review screens are built.
+- **Update 2026-12-10:** Superseded by DEC-013; the static page was removed.
+
+## DEC-011 — Patch format and validation
+- **Status:** Implemented default; awaiting developer confirmation
+- **Decision in current code:** The model submits structured edits (`path`, exact `old_text`, `new_text`; empty `old_text` creates a file) through a `submit_patch` tool. The server validates them in memory (paths inside the workspace, no protected files such as `.git/` or `.env*`, no symlinks or binary files, `old_text` must match exactly once, no redaction markers, file/edit/diff size limits) and generates the unified diff itself. Invalid patches are returned to the model for up to `agent_max_patch_attempts` repairs.
+- **Rationale:** Models produce exact-text replacements far more reliably than hand-written unified diffs, and server-side diff generation means the reviewed diff is exactly what would be written.
+- **Consequence:** Proposals never modify the workspace. Large refactors are out of scope for one patch (limits in `app/config.py`).
+
+## DEC-012 — Approval and apply model
+- **Status:** Implemented default; awaiting developer confirmation
+- **Decision in current code:** Approval must echo the SHA-256 of the diff the reviewer saw. Apply is a separate step, allowed only for an approved patch whose diff hash and base-file fingerprint still match; otherwise the patch becomes `stale`. Writes are atomic per file with rollback. Every approval, rejection, refusal and apply is recorded in `patch_audit`. There is no authentication yet, so the actor is recorded as `local-user`.
+- **Rationale:** Prevents approving one diff and applying another, and prevents applying onto files that changed after review.
+- **Consequence:** Applying writes only to the uploaded workspace copy, never to the user's original repository. Tests are not run after apply until the Phase 4 sandbox exists. Real actor identity needs authentication (Phase 6).
+
+## DEC-013 — React frontend
+- **Status:** Implemented (confirms DEC-004)
+- **Decision in current code:** `frontend/` is a React 19 + TypeScript + Vite app with plain CSS (no Tailwind for now) and Vitest/Testing Library tests. FastAPI serves the built `frontend/dist` at `/ui`; `npm run dev` proxies `/api` to the backend. All repository and model text is rendered as React text nodes (no `dangerouslySetInnerHTML`).
+- **Rationale:** The diff review screen needed real components and tests; the user chose React now over extending the static page.
+- **Consequence:** Node.js is needed to build the UI. Without a build, `/ui` returns 503 with build instructions.

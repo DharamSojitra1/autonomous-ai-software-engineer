@@ -35,11 +35,12 @@ Phase 1 status: Implemented and verified by tests (2026-12-09). Symlink tests ar
 Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). The real-model baseline metrics have not been measured yet.
 
 ## Phase 3 — Patch proposal and review
-- [ ] Generate patch/diff proposals
-- [ ] Validate patch paths and reject out-of-scope changes
-- [ ] Build a review UI
-- [ ] Require explicit approval before applying changes
-- [ ] Add patch validation tests
+- [x] Generate patch/diff proposals (fix mode: structured edits, server-generated unified diff)
+- [x] Validate patch paths and reject out-of-scope changes
+- [x] Build a review UI (React + TypeScript + Vite, served at `/ui`)
+- [x] Require explicit approval before applying changes (hash-bound approval, separate apply step, audit trail)
+- [x] Add patch validation tests
+- [ ] Measure patch quality with a real model (`eval/run_eval.py --mode fix`; needs GROQ_API_KEY)
 
 ## Phase 4 — Isolated test execution
 - [ ] Select and document the sandbox design

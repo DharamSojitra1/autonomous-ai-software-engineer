@@ -1,0 +1,87 @@
+from fastapi import APIRouter, HTTPException, status
+
+from app.core.redaction import redact_secrets
+from app.db import database
+from app.schemas.patch import (
+    PatchAuditEntry,
+    PatchDecisionRequest,
+    PatchDiffResponse,
+    PatchResponse,
+)
+from app.services import patch_service
+from app.services.patch_service import PatchConflictError, PatchNotFoundError
+from app.services.run_service import RunNotFoundError, run_manager
+
+router = APIRouter(tags=["Patches"])
+
+
+def _patch_or_404(patch_id: str) -> dict:
+    try:
+        return patch_service.get_patch(patch_id)
+    except PatchNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patch not found.") from exc
+
+
+def _conflict(exc: PatchConflictError) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
+
+
+@router.get("/runs/{run_id}/patches", response_model=list[PatchResponse])
+def list_run_patches(run_id: str) -> list[PatchResponse]:
+    try:
+        run_manager.get_run(run_id)
+    except RunNotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Run not found.") from exc
+    return [PatchResponse.model_validate(p) for p in database.list_patches(run_id)]
+
+
+@router.get("/patches/{patch_id}", response_model=PatchResponse)
+def get_patch_endpoint(patch_id: str) -> PatchResponse:
+    return PatchResponse.model_validate(_patch_or_404(patch_id))
+
+
+@router.get("/patches/{patch_id}/diff", response_model=PatchDiffResponse)
+def get_patch_diff(patch_id: str) -> PatchDiffResponse:
+    patch = _patch_or_404(patch_id)
+    # The stored diff is authoritative (it is what diff_sha256 covers); the
+    # displayed copy has likely secrets redacted.
+    shown, redactions = redact_secrets(patch["diff"])
+    return PatchDiffResponse(
+        patch_id=patch_id,
+        status=patch["status"],
+        diff_sha256=patch["diff_sha256"],
+        diff=shown,
+        redactions=redactions,
+    )
+
+
+@router.post("/patches/{patch_id}/validate", response_model=PatchResponse)
+def revalidate_patch(patch_id: str) -> PatchResponse:
+    _patch_or_404(patch_id)
+    return PatchResponse.model_validate(patch_service.revalidate(patch_id))
+
+
+@router.post("/patches/{patch_id}/approval", response_model=PatchResponse)
+def decide_patch(patch_id: str, body: PatchDecisionRequest) -> PatchResponse:
+    _patch_or_404(patch_id)
+    try:
+        patch = patch_service.decide(patch_id, body.decision, body.diff_sha256, body.comment)
+    except PatchConflictError as exc:
+        raise _conflict(exc) from exc
+    return PatchResponse.model_validate(patch)
+
+
+@router.post("/patches/{patch_id}/apply", response_model=PatchResponse)
+def apply_patch_endpoint(patch_id: str) -> PatchResponse:
+    _patch_or_404(patch_id)
+    try:
+        patch = patch_service.apply(patch_id)
+    except PatchConflictError as exc:
+        raise _conflict(exc) from exc
+    return PatchResponse.model_validate(patch)
+
+
+@router.get("/patches/{patch_id}/audit", response_model=list[PatchAuditEntry])
+def get_patch_audit(patch_id: str) -> list[PatchAuditEntry]:
+    _patch_or_404(patch_id)
+    return [PatchAuditEntry.model_validate(e) for e in database.list_patch_audit(patch_id)]

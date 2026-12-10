@@ -2,7 +2,7 @@
 
 ## Status
 
-The implementation covers the FastAPI edge, workspaces and safe ZIP ingestion, read-only repository tools, the read-only LangGraph investigation agent, SQLite run persistence, SSE streaming, and a minimal UI. Patch proposal, approval, sandbox execution, and GitHub integration are not implemented.
+The implementation covers the FastAPI edge, workspaces and safe ZIP ingestion, read-only repository tools, the read-only LangGraph investigation agent, SQLite run persistence, SSE streaming, and a minimal UI. Fix-mode patch proposal, validation, hash-bound approval, apply and audit (Phase 3) and the React UI are implemented. Sandbox execution and GitHub integration are not.
 
 ## Verified current slice
 
@@ -23,10 +23,14 @@ FastAPI app
     - run service: background thread pool, cancel flags, SQLite runs + events
       - LangGraph investigation graph (app/agent/graph.py)
           plan -> agent <-> tools -> (summarize) -> finalize
+          fix mode: finalize -> propose_agent <-> tools -> validate_patch (repair loop)
         - LLM wrapper (app/agent/llm.py): Groq, central config, fake for tests
         - tool registry (app/tools/registry.py): Pydantic-validated read-only tools
         - report verification (app/agent/report.py): evidence-checked findings
-  - /ui static page
+  - patch routes (GET /runs/{id}/patches, /patches/{id}, /diff, /audit; POST /validate, /approval, /apply)
+    - patching (app/patching/patches.py): in-memory validation, unified diff, atomic apply with rollback
+    - patch service: revalidation (stale detection), approval bound to diff hash + base fingerprint, audit
+  - /ui: React app built from frontend/ (frontend/dist)
 
 Limits (iterations, tool calls, wall-clock time, cancellation) are enforced in code before each model call. A finding is kept as "verified" only if a tool returned that file's content during the run. Workspaces live on the filesystem; runs and events live in data/app.db.
 

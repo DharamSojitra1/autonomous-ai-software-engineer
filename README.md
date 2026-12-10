@@ -2,7 +2,7 @@
 
 An AI-assisted software engineering system that can inspect a code repository, investigate a developer task, propose code changes, generate or update tests, and verify changes in a controlled environment.
 
-> **Project status:** Phases 1 and 2 implemented and tested with a scripted fake LLM. A baseline evaluation with a real LLM has not been run yet. Patch proposal, sandbox execution, and GitHub workflows remain planned.
+> **Project status:** Phases 1–3 implemented and tested with a scripted fake LLM. A baseline evaluation with a real LLM has not been run yet. Sandboxed test execution and GitHub workflows remain planned.
 
 ## Current implementation status
 
@@ -15,11 +15,12 @@ The repository currently contains a FastAPI backend with:
 - Path traversal, symlink, ignored-secret-file, archive, and size-limit protections.
 - Workspace info/delete endpoints, TTL cleanup, line-range reads, and secret redaction.
 - A read-only investigation agent (LangGraph + Groq) with a validated tool registry, hard limits, cancellation, evidence-checked reports, SQLite run history, an events API, and Server-Sent Events streaming.
-- A minimal web page at `/ui` (upload ZIP → task → live progress → report).
+- Fix mode: the agent proposes a patch as structured edits; the server validates it and builds the diff without touching the workspace. Patches need hash-bound approval and a separate apply step, with an audit trail.
+- A React + TypeScript web UI at `/ui` (upload ZIP → task → live progress → report → diff review → approve/reject → apply).
 - A 10-task seeded-bug evaluation dataset in `eval/` with a verifier and an evaluation harness.
 - Pytest coverage for all of the above using a scripted fake LLM (no network).
 
-The agent is intentionally read-only: there is no patch application, sandboxed test runner, authentication, or GitHub integration.
+The agent itself never writes files or runs code. Only an approved patch is written, to the uploaded workspace copy. There is no sandboxed test runner, authentication, or GitHub integration yet.
 
 ## Quick start
 
@@ -29,6 +30,15 @@ python -m venv .venv
 .venv\Scripts\pip install -e "..[dev]"
 copy .env.example .env   # then set GROQ_API_KEY
 .venv\Scripts\uvicorn app.main:app --reload
+```
+
+Build the web UI once (needs Node.js), or run `npm run dev` in `frontend/` for development:
+
+```powershell
+cd frontend
+npm install
+npm run build
+npm test
 ```
 
 Open http://127.0.0.1:8000/ui. Uploaded code is sent to the LLM provider, so use sample or open-source repositories only. Run the tests from the repository root with `backend\.venv\Scripts\python -m pytest`.

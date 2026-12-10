@@ -18,15 +18,17 @@ These controls are covered by repository tests in backend/tests/, and pass local
 - The agent cannot write files or run commands. Iterations, tool calls and wall-clock time are capped in code, and runs can be cancelled.
 - Findings marked "verified" without tool evidence for that file are downgraded to hypotheses. Non-existent files are removed from reports.
 - Prompt-injection containment is tested with a README that instructs the agent to read `../../secrets.txt` and call `run_shell`: both are refused and flagged by the evaluation harness. Whether a real model *attempts* them is measured by the harness, not assumed.
-- The GROQ_API_KEY is a SecretStr, read from the environment, and never returned or logged. Run events store summaries, not file contents. The UI renders all text with textContent.
+- The GROQ_API_KEY is a SecretStr, read from the environment, and never returned or logged. Run events store summaries, not file contents. The React UI renders all text as text nodes, never HTML.
 - Data flow: requested (redacted) repository content is sent to the LLM provider (DEC-009).
+- Patches (Phase 3): proposals are validated in memory and never write to the workspace. Edits must stay inside the workspace and may not touch protected paths (`.git/`, `.env*`, ignored directories), symlinked paths, binary files, or contain redaction markers. Approval must carry the SHA-256 of the reviewed diff; apply re-validates and refuses if the diff or the base files changed (patch becomes `stale`), and refuses while a run is active on the workspace. Writes are atomic with rollback. All decisions are in `patch_audit` (actor `local-user` until authentication exists). The diff shown in the UI is redacted; the hash covers the raw diff.
 
 ## Security gaps still requiring implementation
 
 - No sandbox exists yet for running repository code.
 - Workspaces expire after a configurable TTL (default 24 hours) and are removed on startup and when new workspaces are created; cleanup only touches real UUID-named directories directly under the workspace root and never follows symlinks or junctions. There is no periodic timer yet.
 - No authentication or rate limiting on the API yet. Do not expose it publicly.
-- No command policy, network isolation, resource limits, patch approval gate, log redaction, or GitHub authorization flow exists yet (none are needed until code is executed or written).
+- No command policy, network isolation, resource limits, log redaction, or GitHub authorization flow exists yet. Applied patches are not tested until the Phase 4 sandbox exists.
+- Approval has no user identity: anyone who can reach the API can approve and apply. Do not expose it publicly.
 - Secret redaction is pattern based; entropy-based or dedicated secret scanning is not implemented.
 
 ## Threats to consider

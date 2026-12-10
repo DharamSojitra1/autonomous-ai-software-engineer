@@ -23,6 +23,7 @@ the repositories, so the agent never sees it.
 ```powershell
 backend/.venv/Scripts/python.exe eval/verify_dataset.py   # each test fails before the fix, passes after
 backend/.venv/Scripts/python.exe eval/run_eval.py --pause 20  # real LLM run; needs GROQ_API_KEY
+backend/.venv/Scripts/python.exe eval/run_eval.py --mode fix --pause 20  # also scores proposed patches
 ```
 
 `verify_dataset.py` runs the fixtures' tests on the host. That is acceptable only
@@ -33,3 +34,8 @@ executed this way.
 quota. Results are written to `results/`. Report metrics only with the dataset size
 (10 tasks) and its limitations: tiny single-bug repos, one language, and an
 easy-to-find bug location.
+
+In `--mode fix` each proposed patch is applied to a temporary copy, the original
+test files and pytest configuration are restored (so a patch cannot pass by
+editing tests), and the task's tests are run. Reported rates: valid patch, patch
+includes a test, and patch fixes the bug.

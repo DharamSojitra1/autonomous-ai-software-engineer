@@ -4,10 +4,10 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 
 ## Current status
 
-- **Phase:** Phases 1 and 2 implemented; Phase 2 real-model baseline pending
+- **Phase:** Phases 1–3 implemented; real-model baseline pending
 - **Status:** Implemented and tested with a scripted fake LLM
-- **Last update:** Evaluation dataset and read-only investigation agent
-- **Next action:** Add GROQ_API_KEY, run `eval/run_eval.py` to record baseline metrics, confirm DEC-007 to DEC-010, then start Phase 3.
+- **Last update:** Phase 3 patch proposal, approval/apply, React review UI
+- **Next action:** Add GROQ_API_KEY, run `eval/run_eval.py` in both modes to record baseline metrics, confirm DEC-007 to DEC-013, then plan Phase 4 (sandbox).
 
 ## Session entries
 
@@ -49,6 +49,14 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Result:** Phases 1 and 2 implemented. Agent quality with a real model is unmeasured.
 - **Open issues:** No GROQ_API_KEY configured, so no real-model baseline yet; DEC-007 to DEC-010 need confirmation; symlink tests unverified on Windows; no API authentication.
 - **Next action:** Real-model evaluation baseline, then Phase 3 planning.
+
+### 2026-12-10 — Phase 3: patch proposal and review
+- **Goal:** Let the agent propose fixes that a human reviews, approves and applies, without the agent ever writing files.
+- **Changes:** `app/patching/patches.py` (structured edits, in-memory validation, unified diff, hash + fingerprint, atomic apply with rollback); fix mode in the LangGraph graph (propose → validate → repair loop); `patches` and `patch_audit` tables with a `runs.mode` migration; `patch_service.py` (revalidate/stale, hash-bound approval, apply, audit); patch API routes; harness `--mode fix` with test-restoring patch scoring; React + TypeScript + Vite UI in `frontend/` served at `/ui` (old static page removed); DEC-011 to DEC-013.
+- **Checks run:** pytest 188 passed, 4 skipped (symlink tests on Windows); ruff check passes; `tsc -b`, Vitest (12 passed) and `vite build` pass; full UI flow checked in a browser against a local server with the scripted model (rejected first patch, validated second, approve, apply, audit).
+- **Result:** Phase 3 implemented. Patch quality with a real model is unmeasured.
+- **Open issues:** No GROQ_API_KEY, so no real-model baseline; no authentication (actor is `local-user`); applied patches are not tested until Phase 4; symlink tests unverified on Windows.
+- **Next action:** Real-model baseline in both modes, then Phase 4 sandbox design.
 
 ## Entry template
 

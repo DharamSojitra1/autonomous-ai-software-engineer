@@ -43,7 +43,7 @@ class RunManager:
 
     # --- public API ------------------------------------------------------
 
-    def create_run(self, workspace_id: str, task: str) -> dict[str, Any]:
+    def create_run(self, workspace_id: str, task: str, mode: str = "investigate") -> dict[str, Any]:
         """Validate inputs, persist the run, and start it in the background.
 
         Raises InvalidWorkspaceIdError / WorkspaceNotFoundError for bad
@@ -54,15 +54,15 @@ class RunManager:
 
         run_id = str(uuid4())
         canonical_workspace = workspace_path.name
-        database.insert_run(run_id, canonical_workspace, task, llm.model_name)
-        database.insert_event(run_id, "run_created", {"model": llm.model_name})
+        database.insert_run(run_id, canonical_workspace, task, llm.model_name, mode)
+        database.insert_event(run_id, "run_created", {"model": llm.model_name, "mode": mode})
 
         cancel_flag = threading.Event()
         with self._lock:
             self._cancel_flags[run_id] = cancel_flag
             self._active_workspaces[run_id] = canonical_workspace
         self._futures[run_id] = self._pool().submit(
-            self._execute, run_id, task, workspace_path, llm, cancel_flag
+            self._execute, run_id, task, workspace_path, llm, cancel_flag, mode, canonical_workspace
         )
         return self.get_run(run_id)
 
@@ -111,6 +111,8 @@ class RunManager:
         workspace_path,
         llm: ChatModel,
         cancel_flag: threading.Event,
+        mode: str = "investigate",
+        workspace_id: str = "",
     ) -> None:
         started = time.monotonic()
         try:
@@ -133,6 +135,7 @@ class RunManager:
                     settings=get_settings(),
                     emit=emit,
                     is_cancelled=cancel_flag.is_set,
+                    mode=mode,  # type: ignore[arg-type]
                 ),
             )
             status = state.get("status", "failed")
@@ -147,6 +150,17 @@ class RunManager:
                 "stop_reason": state.get("stop_reason"),
                 "files_examined": state.get("evidence_paths", []),
             }
+            patch = state.get("patch")
+            if patch and status == "completed":
+                patch_id = str(uuid4())
+                database.insert_patch(
+                    {**patch, "id": patch_id, "run_id": run_id, "workspace_id": workspace_id}
+                )
+                stats["patch_id"] = patch_id
+                stats["patch_status"] = patch["status"]
+                database.insert_event(
+                    run_id, "patch_proposed", {"patch_id": patch_id, "status": patch["status"]}
+                )
             database.update_run(
                 run_id,
                 status=status,

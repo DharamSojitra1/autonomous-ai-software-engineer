@@ -10,6 +10,7 @@ class RunCreateRequest(BaseModel):
 
     workspace_id: str = Field(min_length=1, max_length=64)
     task: str = Field(min_length=1)
+    mode: Literal["investigate", "fix"] = "investigate"
 
     def validated_task(self) -> str:
         task = self.task.strip()
@@ -43,6 +44,7 @@ class RunResponse(BaseModel):
     id: str
     workspace_id: str
     task: str
+    mode: Literal["investigate", "fix"] = "investigate"
     status: Literal["queued", "running", "completed", "failed", "cancelled"]
     model: str | None
     created_at: str

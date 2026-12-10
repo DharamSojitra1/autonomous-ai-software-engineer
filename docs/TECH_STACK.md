@@ -20,8 +20,8 @@
 | Code search | Python literal search over filtered UTF-8 files | Find bounded text matches with paths and line numbers | Implemented baseline |
 | Testing | pytest; Ruff configured in project metadata | Verify behavior and future patches | Implemented; tests and lint pass locally (2026-12-09) |
 | Execution isolation | Container or dedicated sandbox | Safely run untrusted repository code | Must be designed before execution features |
-| Frontend | React + TypeScript + Vite | Developer workspace UI | Proposed; temporary static page at `/ui` (DEC-010) |
-| Styling | Tailwind CSS | UI styling | Proposed |
+| Frontend | React 19 + TypeScript + Vite, Vitest + Testing Library | Upload, live progress, report and patch review UI | Implemented (DEC-013); built app served at `/ui` |
+| Styling | Plain CSS | UI styling | Implemented; Tailwind not adopted for now |
 | Database | SQLite via standard-library `sqlite3` | Run and event history | Implemented default (DEC-008) |
 | Observability | Structured logs; tracing tool to be selected | Debugging, latency, token/cost visibility | Not implemented |
 | Local development | Docker Compose where useful | Reproducible services | Proposed |
