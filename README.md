@@ -2,7 +2,7 @@
 
 An AI-assisted software engineering system that can inspect a code repository, investigate a developer task, propose code changes, generate or update tests, and verify changes in a controlled environment.
 
-> **Project status:** Phases 1–3 implemented and tested with a scripted fake LLM. A baseline evaluation with a real LLM has not been run yet. Sandboxed test execution and GitHub workflows remain planned.
+> **Project status:** Phases 1–3 implemented and tested with a scripted fake LLM; Phase 4 (sandboxed tests) is built and wired in but not yet verified against a real Docker daemon. A first real-LLM baseline was recorded (see docs/TASK_LOG.md). GitHub workflows remain planned.
 
 ## Current implementation status
 
@@ -16,11 +16,12 @@ The repository currently contains a FastAPI backend with:
 - Workspace info/delete endpoints, TTL cleanup, line-range reads, and secret redaction.
 - A read-only investigation agent (LangGraph + Groq) with a validated tool registry, hard limits, cancellation, evidence-checked reports, SQLite run history, an events API, and Server-Sent Events streaming.
 - Fix mode: the agent proposes a patch as structured edits; the server validates it and builds the diff without touching the workspace. Patches need hash-bound approval and a separate apply step, with an audit trail.
+- Sandboxed before/after test runs for proposed patches (Docker: no network, read-only code copy, CPU/memory/time limits), shown in the review UI.
 - A React + TypeScript web UI at `/ui` (upload ZIP → task → live progress → report → diff review → approve/reject → apply).
 - A 10-task seeded-bug evaluation dataset in `eval/` with a verifier and an evaluation harness.
 - Pytest coverage for all of the above using a scripted fake LLM (no network).
 
-The agent itself never writes files or runs code. Only an approved patch is written, to the uploaded workspace copy. There is no sandboxed test runner, authentication, or GitHub integration yet.
+The agent itself never writes files or runs code. Only an approved patch is written, to the uploaded workspace copy, and repository code only ever runs inside the Docker sandbox. There is no authentication or GitHub integration yet.
 
 ## Quick start
 
@@ -42,6 +43,12 @@ npm test
 ```
 
 Open http://127.0.0.1:8000/ui. Uploaded code is sent to the LLM provider, so use sample or open-source repositories only. Run the tests from the repository root with `backend\.venv\Scripts\python -m pytest`.
+
+To let fix-mode runs test patches, install Docker Desktop and build the sandbox image once (tests run only in this container, never on the host; without it they are reported as not run):
+
+```powershell
+docker build -f docker/sandbox.Dockerfile -t ai-swe-sandbox:py3.12 docker
+```
 
 ## Start here
 

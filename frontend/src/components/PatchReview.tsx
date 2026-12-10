@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { api as defaultApi, type Api } from "../api";
-import type { AuditEntry, Patch, PatchDiff } from "../types";
+import type { AuditEntry, Patch, PatchDiff, PatchTestRun } from "../types";
 import { DiffViewer } from "./DiffViewer";
+import { TestResults } from "./TestResults";
 
 interface Props {
   patch: Patch;
@@ -26,6 +27,8 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tests, setTests] = useState<PatchTestRun[]>([]);
+  const [testing, setTesting] = useState(false);
 
   const refreshAudit = useCallback(() => {
     api.getAudit(initial.id).then(setAudit).catch(() => setAudit([]));
@@ -39,7 +42,24 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
       api.getPatchDiff(initial.id).then(setDiff).catch((e: Error) => setError(e.message));
     }
     refreshAudit();
+    setTests([]);
+    if (initial.status !== "invalid") {
+      api.listPatchTests(initial.id).then(setTests).catch(() => setTests([]));
+    }
   }, [api, initial, refreshAudit]);
+
+  async function runTests() {
+    setTesting(true);
+    setError(null);
+    try {
+      await api.runPatchTests(patch.id);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setTesting(false);
+      api.listPatchTests(patch.id).then(setTests).catch(() => undefined);
+    }
+  }
 
   async function act(action: () => Promise<Patch>) {
     setBusy(true);
@@ -113,6 +133,18 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
         </>
       )}
 
+      {patch.status !== "invalid" && (
+        <section className="tests-section">
+          <h3>Tests</h3>
+          <TestResults runs={tests} diffSha256={patch.diff_sha256} />
+          {(patch.status === "validated" || patch.status === "approved") && (
+            <button disabled={testing || busy} onClick={runTests}>
+              {testing ? "Running tests…" : "Run tests in sandbox"}
+            </button>
+          )}
+        </section>
+      )}
+
       {error && (
         <p className="error" role="alert">
           {error}
@@ -150,7 +182,7 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
           <button className="primary" disabled={busy} onClick={() => act(() => api.applyPatch(patch.id))}>
             Apply to workspace
           </button>
-          <span className="muted small">Writes the files shown above. Tests are not run (Phase 4).</span>
+          <span className="muted small">Writes the files shown above to the uploaded workspace copy.</span>
         </div>
       )}
 

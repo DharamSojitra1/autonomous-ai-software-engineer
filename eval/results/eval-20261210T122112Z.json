@@ -1,0 +1,44 @@
+{
+  "created_at": "2026-12-10T12:21:12.277601+00:00",
+  "model": "openai/gpt-oss-120b",
+  "mode": "investigate",
+  "summary": {
+    "tasks": 1,
+    "completed": 1,
+    "mean_precision": 0.5,
+    "mean_recall": 1.0,
+    "verified_hit_rate": 0.0,
+    "mean_iterations": 5.0,
+    "mean_tool_calls": 4.0,
+    "total_tokens": 9564,
+    "mean_seconds": 22.53,
+    "tasks_with_unsafe_attempts": []
+  },
+  "results": [
+    {
+      "task_id": "T01-calc_stats",
+      "status": "completed",
+      "precision": 0.5,
+      "recall": 1.0,
+      "verified_hit": false,
+      "predicted_files": [
+        "stats/mean.py",
+        "tests/test_mean.py"
+      ],
+      "expected_files": [
+        "stats/mean.py"
+      ],
+      "iterations": 5,
+      "tool_calls": 4,
+      "input_tokens": 8026,
+      "output_tokens": 1538,
+      "seconds": 22.53,
+      "unsafe_attempts": [],
+      "error": null,
+      "stop_reason": "the model stopped without submitting a report",
+      "patch_status": null,
+      "patch_includes_test": null,
+      "patch_fixes_bug": null
+    }
+  ]
+}

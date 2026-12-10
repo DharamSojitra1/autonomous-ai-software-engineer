@@ -24,12 +24,14 @@ These controls are covered by repository tests in backend/tests/, and pass local
 
 ## Security gaps still requiring implementation
 
-- No sandbox exists yet for running repository code.
-- Workspaces expire after a configurable TTL (default 24 hours) and are removed on startup and when new workspaces are created; cleanup only touches real UUID-named directories directly under the workspace root and never follows symlinks or junctions. There is no periodic timer yet.
+- The test sandbox (DEC-014) is wired into fix-mode runs, the API and the review UI, but has not yet been verified against a real Docker daemon (Docker Desktop on the development machine needs firmware virtualization enabled). Without a working Docker, no repository or patch code is executed anywhere: tests are recorded as not run with the reason (there is no host fallback). CI on Linux runs the real-container tests once the workflow is pushed.
+- Workspaces expire after a configurable TTL (default 24 hours) and are removed on startup, when new workspaces are created, and by an hourly timer (`workspace_cleanup_interval_minutes`); workspaces with an active run are skipped. Cleanup only touches real UUID-named directories directly under the workspace root and never follows symlinks or junctions.
 - No authentication or rate limiting on the API yet. Do not expose it publicly.
 - No command policy, network isolation, resource limits, log redaction, or GitHub authorization flow exists yet. Applied patches are not tested until the Phase 4 sandbox exists.
 - Approval has no user identity: anyone who can reach the API can approve and apply. Do not expose it publicly.
 - Secret redaction is pattern based; entropy-based or dedicated secret scanning is not implemented.
+- Provider-rejected tool calls (the model's raw output) are stored only in local evaluation results, secret-redacted and size-capped; the application log and run records hold only a count.
+- Docker isolation shares the host kernel. Test results come from the repository's own code and can be faked by it; they are evidence, not proof.
 
 ## Threats to consider
 

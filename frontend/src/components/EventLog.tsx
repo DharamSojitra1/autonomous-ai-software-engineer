@@ -31,6 +31,12 @@ export function describeEvent(event: RunEvent): string {
       return `No patch produced: ${d.reason}`;
     case "patch_proposed":
       return `Patch stored for review (${d.status})`;
+    case "tests_started":
+      return "Running tests in the sandbox (before and after the patch)…";
+    case "tests_finished":
+      return d.error
+        ? `Tests could not run: ${d.error}`
+        : `Tests — before: ${d.before}, after: ${d.after}${d.reason ? ` (${d.reason})` : ""}`;
     case "error":
       return `Error: ${d.message}`;
     case "cancel_requested":

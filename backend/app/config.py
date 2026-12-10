@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     max_search_results: int = 100
     max_search_file_size_kb: int = 512
     workspace_ttl_hours: int = 24
+    # How often expired workspaces are removed while the server runs (0 disables the timer).
+    workspace_cleanup_interval_minutes: int = 60
 
     # Persistence (run history). SQLite file; created on first use.
     database_path: Path = Path(__file__).resolve().parents[2] / "data" / "app.db"
@@ -56,6 +58,17 @@ class Settings(BaseSettings):
     max_patch_diff_chars: int = 60_000
     agent_max_patch_attempts: int = 3
     agent_max_patch_iterations: int = 8
+
+    # Sandboxed test execution (Phase 4). Tests only ever run inside this container.
+    # When true, a fix-mode run tests its validated patch (before and after) in the sandbox.
+    sandbox_run_patch_tests: bool = True
+    sandbox_image: str = "ai-swe-sandbox:py3.12"
+    sandbox_timeout_seconds: int = 120
+    sandbox_memory_mb: int = 512
+    sandbox_cpus: float = 1.0
+    sandbox_pids_limit: int = 128
+    sandbox_tmpfs_mb: int = 64
+    sandbox_max_output_kb: int = 64
 
 
 @lru_cache

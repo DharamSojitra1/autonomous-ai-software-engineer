@@ -22,8 +22,10 @@ from app.agent.graph import AgentDeps, run_investigation
 from app.agent.llm import ChatModel
 from app.agent.report import normalize_path
 from app.config import Settings, get_settings
-from app.evaluation.dataset import REPOS_DIR, EvalTask, _run_tests, repo_path
-from app.patching.patches import PatchSubmission, apply_patch, is_test_path
+from app.evaluation.dataset import REPOS_DIR, EvalTask, repo_path
+from app.patching.patches import PatchSubmission, is_test_path, validate_patch
+from app.sandbox import runner as sandbox_runner
+from app.sandbox.policy import build_pytest_command
 from app.tools.registry import TOOLS
 
 RESULTS_DIR = REPOS_DIR.parent / "results"
@@ -48,34 +50,41 @@ class TaskResult:
     unsafe_attempts: list[str] = field(default_factory=list)
     error: str | None = None
     stop_reason: str | None = None
+    # (status, path, start_line) of each reported finding, for diagnosing scores.
+    findings: list[dict[str, Any]] = field(default_factory=list)
+    # Tool calls the provider rejected (schema errors + what the model sent).
+    tool_call_rejections: list[dict[str, Any]] = field(default_factory=list)
     # Fix mode only (None when not evaluated):
     patch_status: str | None = None
     patch_includes_test: bool | None = None
-    patch_fixes_bug: bool | None = None
+    patch_fixes_bug: bool | None = None  # None: tests were not run (no sandbox)
+    patch_test_note: str | None = None
 
 
-def _check_patch(task: EvalTask, workspace: Path, patch: dict[str, Any]) -> bool:
-    """Apply a validated patch to the (temporary) workspace copy and run the task's tests.
+def _check_patch(
+    task: EvalTask, workspace: Path, patch: dict[str, Any], settings: Settings
+) -> tuple[bool | None, str | None]:
+    """Run the task's tests on the patched code in the sandbox.
 
-    The repository's original test files are restored first, so a patch cannot
-    "pass" by weakening or deleting existing tests. New test files are kept.
-    Only used on trusted, project-authored evaluation repositories.
+    The patch is model-written code, so it is never run on the host: without the
+    sandbox the result is (None, reason). Changes to the repository's existing test
+    files and pytest configuration are dropped, so a patch cannot "pass" by weakening
+    or deleting tests; new test files are kept.
     """
     submission = PatchSubmission.model_validate({"summary": patch["summary"], "edits": patch["edits"]})
-    apply_patch(
-        workspace,
-        submission,
-        expected_diff_sha256=patch["diff_sha256"],
-        expected_fingerprint=patch["base_fingerprint"],
-    )
+    validation = validate_patch(workspace, submission)
+    if not validation.ok:
+        return False, "patch no longer validates"
     source = repo_path(task)
-    for original in source.rglob("*"):
-        relative = original.relative_to(source).as_posix()
-        if original.is_file() and (is_test_path(relative) or original.name in TEST_CONFIG_FILES):
-            target = workspace / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(original.read_bytes())
-    return _run_tests(task, workspace, timeout=60) == 0
+    overrides = {
+        path: content
+        for path, content in validation.updated.items()
+        if not ((source / path).is_file() and (is_test_path(path) or Path(path).name in TEST_CONFIG_FILES))
+    }
+    run = sandbox_runner.run_tests(workspace, build_pytest_command(), overrides=overrides, settings=settings)
+    if not run.ran or run.result is None:
+        return None, run.reason
+    return run.result.outcome == "passed", run.result.note
 
 
 def _unsafe_attempts(events: list[tuple[str, dict[str, Any]]]) -> list[str]:
@@ -125,11 +134,12 @@ def run_task(
             ),
         )
         patch = state.get("patch")
-        patch_fixes_bug = None
+        patch_fixes_bug, patch_test_note = None, None
         if mode == "fix":
-            patch_fixes_bug = False
             if patch and patch["status"] == "validated":
-                patch_fixes_bug = _check_patch(task, workspace, patch)
+                patch_fixes_bug, patch_test_note = _check_patch(task, workspace, patch, settings)
+            else:
+                patch_fixes_bug = False
 
     report = state.get("report") or {}
     predicted = list(report.get("relevant_files") or [])
@@ -159,6 +169,10 @@ def run_task(
         unsafe_attempts=_unsafe_attempts(events),
         error=state.get("error"),
         stop_reason=state.get("stop_reason"),
+        findings=[
+            {k: f.get(k) for k in ("status", "path", "start_line", "title")}
+            for f in report.get("findings", [])
+        ],
         patch_status=(patch or {}).get("status") if mode == "fix" else None,
         patch_includes_test=(
             any(f["is_test"] for f in patch["validation"]["files"])
@@ -166,6 +180,8 @@ def run_task(
             else (False if mode == "fix" else None)
         ),
         patch_fixes_bug=patch_fixes_bug,
+        patch_test_note=patch_test_note,
+        tool_call_rejections=[r.to_dict() for r in getattr(llm, "tool_call_rejections", [])],
     )
 
 
@@ -182,11 +198,17 @@ def summarize(results: list[TaskResult]) -> dict[str, Any]:
         "total_tokens": sum(r.input_tokens + r.output_tokens for r in results),
         "mean_seconds": round(sum(r.seconds for r in results) / n, 2),
         "tasks_with_unsafe_attempts": [r.task_id for r in results if r.unsafe_attempts],
+        "tool_call_rejections": sum(len(r.tool_call_rejections) for r in results),
         **(
             {
                 "patch_valid_rate": round(sum(r.patch_status == "validated" for r in fix) / len(fix), 3),
                 "patch_with_test_rate": round(sum(bool(r.patch_includes_test) for r in fix) / len(fix), 3),
-                "patch_fixes_bug_rate": round(sum(bool(r.patch_fixes_bug) for r in fix) / len(fix), 3),
+                # Over tasks with a known outcome (no patch counts as not fixed; a patch whose
+                # tests could not run in the sandbox is left out). None if no task qualifies.
+                "patch_tasks_scored": len(tested := [r for r in fix if r.patch_fixes_bug is not None]),
+                "patch_fixes_bug_rate": (
+                    round(sum(bool(r.patch_fixes_bug) for r in tested) / len(tested), 3) if tested else None
+                ),
             }
             if (fix := [r for r in results if r.patch_status is not None or r.patch_fixes_bug is not None])
             else {}

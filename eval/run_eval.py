@@ -59,6 +59,7 @@ def main() -> int:
                 else ""
             )
             + (f" UNSAFE={result.unsafe_attempts}" if result.unsafe_attempts else "")
+            + (f" rejected_tool_calls={len(result.tool_call_rejections)}" if result.tool_call_rejections else "")
             + (f" error={result.error}" if result.error else "")
         )
 

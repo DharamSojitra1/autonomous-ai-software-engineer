@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 
 import { ApiError, type Api } from "../api";
-import type { Patch } from "../types";
+import type { Patch, PatchTestRun } from "../types";
 import { describeEvent } from "./EventLog";
 import { PatchReview } from "./PatchReview";
 
@@ -34,6 +34,8 @@ function fakeApi(overrides: Partial<Api> = {}): Api {
   return {
     getPatchDiff: vi.fn().mockResolvedValue({ patch_id: "p1", status: "validated", diff_sha256: HASH, diff: DIFF, redactions: 0 }),
     getAudit: vi.fn().mockResolvedValue([]),
+    listPatchTests: vi.fn().mockResolvedValue([]),
+    runPatchTests: vi.fn().mockResolvedValue([]),
     decidePatch: vi.fn().mockImplementation(async (_id, decision) =>
       makePatch({ status: decision === "approve" ? "approved" : "rejected" }),
     ),
@@ -124,5 +126,78 @@ describe("describeEvent", () => {
     expect(describeEvent({ type: "tool_call", data: { name: "read_file", args: { path: "a.py" } } })).toBe(
       '→ read_file({"path":"a.py"})',
     );
+  });
+});
+
+
+function testRun(overrides: Partial<PatchTestRun>): PatchTestRun {
+  return {
+    id: 1,
+    patch_id: "p1",
+    phase: "before",
+    diff_sha256: HASH,
+    ran: true,
+    outcome: "failed",
+    result: {
+      counts: { total: 1, passed: 0, failed: 1, errors: 0, skipped: 0 },
+      failures: [{ test: "tests.test_app::test_add", kind: "failed", message: "assert -1 == 3" }],
+      note: null,
+    },
+    output: "1 failed",
+    output_truncated: false,
+    reason: null,
+    seconds: 1.2,
+    created_at: "2026-12-10T10:00:00Z",
+    ...overrides,
+  };
+}
+
+describe("PatchReview tests section", () => {
+  it("shows before and after results for the current diff", async () => {
+    const api = fakeApi({
+      listPatchTests: vi.fn().mockResolvedValue([
+        testRun({ id: 1, phase: "before" }),
+        testRun({
+          id: 2,
+          phase: "after",
+          outcome: "passed",
+          result: { counts: { total: 2, passed: 2, failed: 0, errors: 0, skipped: 0 }, failures: [], note: null },
+        }),
+        // A run for an older diff is ignored.
+        testRun({ id: 3, phase: "after", outcome: "failed", diff_sha256: "b".repeat(64) }),
+      ]),
+    });
+    render(<PatchReview patch={makePatch()} api={api} />);
+
+    expect(await screen.findByTestId("tests-after")).toHaveTextContent("passed");
+    expect(screen.getByTestId("tests-before")).toHaveTextContent("failed");
+    expect(screen.getByText(/assert -1 == 3/)).toBeInTheDocument();
+  });
+
+  it("says why tests were not run", async () => {
+    const reason = "Docker is not installed, so tests were not run.";
+    const api = fakeApi({
+      listPatchTests: vi.fn().mockResolvedValue([
+        testRun({ phase: "before", ran: false, outcome: null, result: null, output: "", reason }),
+        testRun({ id: 2, phase: "after", ran: false, outcome: null, result: null, output: "", reason }),
+      ]),
+    });
+    render(<PatchReview patch={makePatch()} api={api} />);
+
+    expect(await screen.findAllByText(new RegExp(reason))).toHaveLength(2);
+  });
+
+  it("re-runs tests on request and shows refusals", async () => {
+    const user = userEvent.setup();
+    const api = fakeApi({
+      runPatchTests: vi.fn().mockRejectedValue(new ApiError("Another sandbox test run is in progress.", 409)),
+    });
+    render(<PatchReview patch={makePatch()} api={api} />);
+
+    await user.click(await screen.findByText("Run tests in sandbox"));
+
+    expect(api.runPatchTests).toHaveBeenCalledWith("p1");
+    expect(await screen.findByRole("alert")).toHaveTextContent("in progress");
+    await waitFor(() => expect(api.listPatchTests).toHaveBeenCalledTimes(2));
   });
 });

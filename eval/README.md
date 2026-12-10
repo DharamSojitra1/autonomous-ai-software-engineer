@@ -35,7 +35,14 @@ quota. Results are written to `results/`. Report metrics only with the dataset s
 (10 tasks) and its limitations: tiny single-bug repos, one language, and an
 easy-to-find bug location.
 
-In `--mode fix` each proposed patch is applied to a temporary copy, the original
-test files and pytest configuration are restored (so a patch cannot pass by
-editing tests), and the task's tests are run. Reported rates: valid patch, patch
-includes a test, and patch fixes the bug.
+In `--mode fix` each validated patch is applied to a scratch copy with the
+patch's changes to existing test files and pytest configuration dropped (so a
+patch cannot pass by editing tests), and the tests run in the Docker sandbox
+(`docker/sandbox.Dockerfile`). Patches are model-written code, so they are never
+run on the host: without Docker, `patch_fixes_bug` is reported as not measured.
+Reported rates: valid patch, patch includes a test, and patch fixes the bug
+(over the tasks that could be scored).
+
+Each task result also lists `tool_call_rejections`: tool calls the provider
+refused against the schema, with the error and the model's raw (redacted,
+capped) tool call, for diagnosing format problems.

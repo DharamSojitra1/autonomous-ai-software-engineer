@@ -1,4 +1,4 @@
-import type { AuditEntry, Patch, PatchDiff, Run, RunEvent, RunMode } from "./types";
+import type { AuditEntry, Patch, PatchDiff, PatchTestRun, Run, RunEvent, RunMode } from "./types";
 
 const API = "/api/v1";
 
@@ -52,6 +52,8 @@ export const api = {
     );
   },
   applyPatch: (patchId: string) => request<Patch>(`/patches/${patchId}/apply`, { method: "POST" }),
+  listPatchTests: (patchId: string) => request<PatchTestRun[]>(`/patches/${patchId}/tests`),
+  runPatchTests: (patchId: string) => request<PatchTestRun[]>(`/patches/${patchId}/tests`, { method: "POST" }),
   getAudit: (patchId: string) => request<AuditEntry[]>(`/patches/${patchId}/audit`),
   streamUrl: (runId: string) => `${API}/runs/${runId}/stream`,
 };

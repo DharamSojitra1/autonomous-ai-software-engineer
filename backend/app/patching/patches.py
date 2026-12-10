@@ -294,6 +294,13 @@ def validate_patch(workspace: Path, submission: PatchSubmission) -> PatchValidat
         result.warnings.append("The patch does not add or change a test.")
     if all(f.is_test for f in result.files):
         result.warnings.append("The patch only changes tests; no source file is modified.")
+    changed_tests = [f.path for f in result.files if f.is_test and f.change == "modified"]
+    if changed_tests:
+        result.warnings.append(
+            "The patch modifies existing tests ("
+            + ", ".join(changed_tests)
+            + "); check that it does not weaken them."
+        )
 
     result.ok = True
     result.diff = diff

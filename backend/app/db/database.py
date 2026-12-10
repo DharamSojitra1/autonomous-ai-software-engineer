@@ -66,6 +66,21 @@ CREATE TABLE IF NOT EXISTS patch_audit (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_patch_audit_patch ON patch_audit(patch_id, id);
+CREATE TABLE IF NOT EXISTS patch_test_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    patch_id TEXT NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
+    phase TEXT NOT NULL,          -- 'before' (workspace as is) or 'after' (with the patch)
+    diff_sha256 TEXT NOT NULL,    -- the diff that was tested
+    ran INTEGER NOT NULL,         -- 0 when the sandbox was unavailable
+    outcome TEXT,                 -- passed/failed/error/no_tests/timeout/ambiguous, or NULL
+    result_json TEXT,
+    output TEXT NOT NULL DEFAULT '',
+    output_truncated INTEGER NOT NULL DEFAULT 0,
+    reason TEXT,
+    seconds REAL NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_patch_test_runs_patch ON patch_test_runs(patch_id, id);
 """
 
 _initialized: set[Path] = set()
@@ -282,3 +297,43 @@ def list_patch_audit(patch_id: str) -> list[dict[str, Any]]:
             "SELECT * FROM patch_audit WHERE patch_id = ? ORDER BY id", (patch_id,)
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def insert_patch_test_run(patch_id: str, *, phase: str, diff_sha256: str, run: dict[str, Any]) -> int:
+    result = run.get("result")
+    with connect() as conn:
+        cursor = conn.execute(
+            "INSERT INTO patch_test_runs (patch_id, phase, diff_sha256, ran, outcome, result_json,"
+            " output, output_truncated, reason, seconds, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                patch_id,
+                phase,
+                diff_sha256,
+                int(bool(run.get("ran"))),
+                result["outcome"] if result else None,
+                json.dumps(result) if result else None,
+                run.get("output", ""),
+                int(bool(run.get("output_truncated"))),
+                run.get("reason"),
+                float(run.get("seconds", 0.0)),
+                now_iso(),
+            ),
+        )
+        return int(cursor.lastrowid or 0)
+
+
+def list_patch_test_runs(patch_id: str) -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM patch_test_runs WHERE patch_id = ? ORDER BY id", (patch_id,)
+        ).fetchall()
+    runs = []
+    for row in rows:
+        item = dict(row)
+        item["ran"] = bool(item["ran"])
+        item["output_truncated"] = bool(item["output_truncated"])
+        raw = item.pop("result_json")
+        item["result"] = json.loads(raw) if raw else None
+        runs.append(item)
+    return runs

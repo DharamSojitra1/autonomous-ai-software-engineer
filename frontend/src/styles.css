@@ -66,3 +66,11 @@ label.inline { display: block; margin: 0.3rem 0 0.6rem; }
 .actions { margin: 0.6rem 0; }
 .audit { font-size: 0.85rem; }
 .history { padding-left: 1.2rem; }
+
+.tests-section h3 { font-size: 1rem; margin: 1rem 0 0.4rem; }
+.test-phase { margin: 0.35rem 0; }
+.badge-ok { color: var(--ok); }
+.badge-bad { color: var(--bad); }
+.badge-warn { color: var(--warn); }
+.failures { margin: 0.25rem 0; }
+.output { max-height: 240px; overflow: auto; padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; white-space: pre-wrap; }

@@ -57,3 +57,20 @@ class PatchAuditEntry(BaseModel):
     comment: str | None
     detail: str | None
     created_at: str
+
+
+class PatchTestRunOut(BaseModel):
+    """One sandbox test run for a patch: 'before' (workspace as is) or 'after' (patched copy)."""
+
+    id: int
+    patch_id: str
+    phase: Literal["before", "after"]
+    diff_sha256: str
+    ran: bool
+    outcome: str | None
+    result: dict | None
+    output: str
+    output_truncated: bool
+    reason: str | None
+    seconds: float
+    created_at: str

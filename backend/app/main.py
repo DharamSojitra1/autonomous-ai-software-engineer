@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -21,17 +22,36 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
+async def _periodic_cleanup(interval_seconds: float) -> None:
+    """Remove expired workspaces while the server runs, skipping any with an active run."""
+    while True:
+        await asyncio.sleep(interval_seconds)
+        try:
+            deleted = await asyncio.to_thread(
+                cleanup_expired_workspaces, is_busy=run_manager.has_active_run
+            )
+            if deleted:
+                logger.info("Removed %d expired workspace(s).", len(deleted))
+        except Exception:
+            logger.exception("Periodic workspace cleanup failed.")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # No run can be active yet: interrupted runs are failed just below.
     deleted = cleanup_expired_workspaces()
     if deleted:
         logger.info("Removed %d expired workspace(s) on startup.", len(deleted))
     interrupted = fail_interrupted_runs()
     if interrupted:
         logger.info("Marked %d interrupted run(s) as failed on startup.", interrupted)
+    interval = settings.workspace_cleanup_interval_minutes * 60
+    cleaner = asyncio.create_task(_periodic_cleanup(interval)) if interval > 0 else None
     try:
         yield
     finally:
+        if cleaner is not None:
+            cleaner.cancel()
         run_manager.shutdown()
 
 

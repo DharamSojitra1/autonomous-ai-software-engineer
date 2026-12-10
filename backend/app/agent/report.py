@@ -13,11 +13,22 @@ class Finding(BaseModel):
 
     title: str = Field(min_length=1, max_length=200)
     explanation: str = Field(min_length=1, max_length=2_000)
-    path: str | None = Field(default=None, max_length=1024)
-    start_line: int | None = Field(default=None, ge=1)
-    end_line: int | None = Field(default=None, ge=1)
+    path: str | None = Field(
+        default=None,
+        max_length=1024,
+        description="Workspace-relative path of the file containing the problem, e.g. 'pkg/module.py'.",
+    )
+    start_line: int | None = Field(
+        default=None, ge=1, description="First line of the problem, from read_file's line numbers."
+    )
+    end_line: int | None = Field(default=None, ge=1, description="Last line of the problem.")
     status: Literal["verified", "hypothesis"] = Field(
-        description="'verified' only if backed by file content you actually read with a tool."
+        default="hypothesis",
+        description="'verified' only if backed by file content you actually read with a tool.",
+    )
+    # Models often want to quote what they saw; accepting it avoids rejected reports.
+    evidence: str | None = Field(
+        default=None, max_length=1_000, description="Optional short quote of the code that shows the problem."
     )
 
 

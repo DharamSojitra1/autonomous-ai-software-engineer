@@ -30,6 +30,7 @@ export interface RunStats {
   duration_seconds?: number;
   patch_id?: string;
   patch_status?: PatchStatus;
+  tests?: Record<string, string>;
 }
 
 export interface Run {
@@ -78,6 +79,27 @@ export interface PatchDiff {
   diff_sha256: string;
   diff: string;
   redactions: number;
+}
+
+export type TestOutcome = "passed" | "failed" | "error" | "no_tests" | "timeout" | "ambiguous";
+
+export interface PatchTestRun {
+  id: number;
+  patch_id: string;
+  phase: "before" | "after";
+  diff_sha256: string;
+  ran: boolean;
+  outcome: TestOutcome | null;
+  result: {
+    counts: { total: number; passed: number; failed: number; errors: number; skipped: number };
+    failures: { test: string; kind: string; message: string }[];
+    note: string | null;
+  } | null;
+  output: string;
+  output_truncated: boolean;
+  reason: string | null;
+  seconds: number;
+  created_at: string;
 }
 
 export interface AuditEntry {

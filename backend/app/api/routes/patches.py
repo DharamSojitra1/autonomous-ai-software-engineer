@@ -7,8 +7,9 @@ from app.schemas.patch import (
     PatchDecisionRequest,
     PatchDiffResponse,
     PatchResponse,
+    PatchTestRunOut,
 )
-from app.services import patch_service
+from app.services import patch_service, patch_test_service
 from app.services.patch_service import PatchConflictError, PatchNotFoundError
 from app.services.run_service import RunNotFoundError, run_manager
 
@@ -85,3 +86,24 @@ def apply_patch_endpoint(patch_id: str) -> PatchResponse:
 def get_patch_audit(patch_id: str) -> list[PatchAuditEntry]:
     _patch_or_404(patch_id)
     return [PatchAuditEntry.model_validate(e) for e in database.list_patch_audit(patch_id)]
+
+
+@router.get("/patches/{patch_id}/tests", response_model=list[PatchTestRunOut])
+def list_patch_tests(patch_id: str) -> list[PatchTestRunOut]:
+    _patch_or_404(patch_id)
+    return [PatchTestRunOut.model_validate(r) for r in patch_test_service.list_patch_tests(patch_id)]
+
+
+@router.post("/patches/{patch_id}/tests", response_model=list[PatchTestRunOut])
+def run_patch_tests(patch_id: str) -> list[PatchTestRunOut]:
+    """Run the tests before and after the patch in the sandbox (never on the host).
+
+    Blocks until both runs finish (bounded by the sandbox timeout). Without Docker,
+    both are recorded as not run with the reason.
+    """
+    _patch_or_404(patch_id)
+    try:
+        runs = patch_test_service.run_patch_tests(patch_id)
+    except patch_test_service.PatchTestError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    return [PatchTestRunOut.model_validate(r) for r in runs]

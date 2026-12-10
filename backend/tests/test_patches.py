@@ -242,3 +242,12 @@ def test_apply_rolls_back_on_write_failure(repo, monkeypatch):
 )
 def test_is_test_path(path, expected):
     assert is_test_path(path) is expected
+
+
+def test_warns_when_existing_tests_are_modified(repo):
+    edit = ("tests/test_ops.py", "from calc.ops import add\n", "from calc.ops import add, sub\n")
+
+    result = validate_patch(repo, patch(FIX, edit))
+
+    assert result.ok
+    assert any("modifies existing tests (tests/test_ops.py)" in w for w in result.warnings)

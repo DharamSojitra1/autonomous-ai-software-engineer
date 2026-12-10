@@ -5,6 +5,7 @@ SQLite so the API can replay or stream progress, and the final report, error
 and statistics are saved with the run.
 """
 
+import logging
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -15,8 +16,10 @@ from app.agent.graph import AgentDeps, run_investigation
 from app.agent.llm import ChatModel, LLMNotConfiguredError, create_chat_model
 from app.config import get_settings
 from app.db import database
+from app.services.patch_test_service import run_patch_tests
 from app.services.workspace_service import resolve_workspace
 
+logger = logging.getLogger(__name__)
 TERMINAL_STATUSES = frozenset({"completed", "failed", "cancelled"})
 
 
@@ -149,6 +152,8 @@ class RunManager:
                 "duration_seconds": round(time.monotonic() - started, 3),
                 "stop_reason": state.get("stop_reason"),
                 "files_examined": state.get("evidence_paths", []),
+                # Count only: the rejected content is kept out of run records.
+                "tool_call_rejections": len(getattr(llm, "tool_call_rejections", [])),
             }
             patch = state.get("patch")
             if patch and status == "completed":
@@ -161,6 +166,17 @@ class RunManager:
                 database.insert_event(
                     run_id, "patch_proposed", {"patch_id": patch_id, "status": patch["status"]}
                 )
+                if (
+                    patch["status"] == "validated"
+                    and get_settings().sandbox_run_patch_tests
+                    and not cancel_flag.is_set()
+                ):
+                    try:
+                        tests = run_patch_tests(patch_id, emit=emit)
+                        stats["tests"] = {r["phase"]: r["outcome"] or "not run" for r in tests}
+                    except Exception as exc:  # noqa: BLE001 - tests are evidence; never fail the run
+                        logger.warning("Patch tests could not run: %s", type(exc).__name__)
+                        emit("tests_finished", {"patch_id": patch_id, "error": str(exc)[:300]})
             database.update_run(
                 run_id,
                 status=status,

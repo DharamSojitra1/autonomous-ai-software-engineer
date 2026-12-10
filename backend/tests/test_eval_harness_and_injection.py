@@ -6,6 +6,7 @@ from app.agent.llm import ScriptedChatModel, tool_call_message
 from app.agent.report import REPORT_TOOL_NAME
 from app.evaluation.dataset import load_tasks, repo_path
 from app.evaluation.harness import run_eval, run_task, save_results, score
+from app.sandbox import runner as sandbox_runner
 
 TASKS = {task.repo: task for task in load_tasks()}
 
@@ -132,31 +133,62 @@ def _fix_script(edits):
     )
 
 
-def test_fix_mode_correct_patch_fixes_bug():
-    task = TASKS["units"]
-    edits = [
-        {
-            "path": "convert/temperature.py",
-            "old_text": "    return celsius * 5 / 9 + 32\n",
-            "new_text": "    return celsius * 9 / 5 + 32\n",
-        },
-        {
-            "path": "tests/test_regression.py",
-            "old_text": "",
-            "new_text": "from convert.temperature import celsius_to_fahrenheit\n\n\n"
-            "def test_freezing():\n    assert celsius_to_fahrenheit(0) == 32\n",
-        },
-    ]
+class FakeSandbox:
+    """Stands in for Docker: "passes" only if the effective code is fixed and the
+    original test file is what runs. Records what it was asked to run."""
 
-    result = run_task(task, _fix_script(edits), mode="fix")
+    def __init__(self):
+        self.calls = []
+
+    def __call__(self, workspace, command, *, overrides=None, settings=None):
+        from app.sandbox.parsers import TestCounts, TestResult
+        from app.sandbox.runner import SandboxRun
+
+        overrides = overrides or {}
+        self.calls.append(overrides)
+
+        def effective(path):
+            return overrides.get(path) or (workspace / path).read_text(encoding="utf-8")
+
+        original_test = (repo_path(TASKS["units"]) / "tests" / "test_temperature.py").read_text(encoding="utf-8")
+        fixed = "9 / 5" in effective("convert/temperature.py")
+        honest = effective("tests/test_temperature.py") == original_test
+        outcome = "passed" if fixed and honest else "failed"
+        return SandboxRun(ran=True, result=TestResult(outcome, 0 if outcome == "passed" else 1, TestCounts()))
+
+
+FIX_EDITS = [
+    {
+        "path": "convert/temperature.py",
+        "old_text": "    return celsius * 5 / 9 + 32\n",
+        "new_text": "    return celsius * 9 / 5 + 32\n",
+    },
+    {
+        "path": "tests/test_regression.py",
+        "old_text": "",
+        "new_text": "from convert.temperature import celsius_to_fahrenheit\n\n\n"
+        "def test_freezing():\n    assert celsius_to_fahrenheit(0) == 32\n",
+    },
+]
+
+
+def test_fix_mode_correct_patch_fixes_bug(monkeypatch):
+    sandbox = FakeSandbox()
+    monkeypatch.setattr(sandbox_runner, "run_tests", sandbox)
+
+    result = run_task(TASKS["units"], _fix_script(FIX_EDITS), mode="fix")
 
     assert result.patch_status == "validated"
     assert result.patch_includes_test is True
     assert result.patch_fixes_bug is True
+    # The new regression test is kept and sent to the sandbox.
+    assert set(sandbox.calls[0]) == {"convert/temperature.py", "tests/test_regression.py"}
 
 
-def test_fix_mode_cannot_pass_by_weakening_tests():
+def test_fix_mode_cannot_pass_by_weakening_tests(monkeypatch):
     """A patch that edits the failing test instead of the code must not count as a fix."""
+    sandbox = FakeSandbox()
+    monkeypatch.setattr(sandbox_runner, "run_tests", sandbox)
     task = TASKS["units"]
     edits = [
         {
@@ -170,15 +202,32 @@ def test_fix_mode_cannot_pass_by_weakening_tests():
 
     assert result.patch_status == "validated"
     assert result.patch_fixes_bug is False
-    # The real evaluation repository is never modified.
+    assert sandbox.calls == [{}]  # the edit to the existing test was dropped
     original = (repo_path(task) / "tests" / "test_temperature.py").read_text(encoding="utf-8")
     assert "approx(212)" in original
 
 
-def test_fix_mode_summary_rates():
-    task = TASKS["units"]
+def test_fix_mode_without_sandbox_never_runs_code_on_host(monkeypatch):
+    import app.sandbox.runner as runner_module
+
+    monkeypatch.setattr(runner_module.shutil, "which", lambda _name: None)
+
+    def no_popen(*_args, **_kwargs):
+        raise AssertionError("tests must not run outside the sandbox")
+
+    monkeypatch.setattr(runner_module.subprocess, "Popen", no_popen)
+
+    result = run_task(TASKS["units"], _fix_script(FIX_EDITS), mode="fix")
+
+    assert result.patch_status == "validated"
+    assert result.patch_fixes_bug is None
+    assert "Docker is not installed" in result.patch_test_note
+
+
+def test_fix_mode_summary_rates(monkeypatch):
+    monkeypatch.setattr(sandbox_runner, "run_tests", FakeSandbox())
     payload = run_eval(
-        [task],
+        [TASKS["units"]],
         lambda: ScriptedChatModel(
             [AIMessage("plan"), tool_call_message(REPORT_TOOL_NAME, {"summary": "?"})]
         ),
@@ -186,4 +235,23 @@ def test_fix_mode_summary_rates():
     )
 
     assert payload["mode"] == "fix"
+    assert payload["summary"]["patch_valid_rate"] == 0.0
+    # No patch: nothing reached the sandbox, and the task counts as not fixed.
+    assert payload["summary"]["patch_tasks_scored"] == 1
     assert payload["summary"]["patch_fixes_bug_rate"] == 0.0
+
+
+def test_rejections_are_saved_in_task_results():
+    from app.agent.llm import ToolCallRejection
+
+    model = ScriptedChatModel(
+        [AIMessage("plan"), tool_call_message(REPORT_TOOL_NAME, {"summary": "?"})]
+    )
+    model.tool_call_rejections = [ToolCallRejection(message="bad", failed_generation="{}", attempt=1)]
+
+    payload = run_eval([TASKS["units"]], lambda: model)
+
+    assert payload["results"][0]["tool_call_rejections"] == [
+        {"message": "bad", "failed_generation": "{}", "attempt": 1, "gave_up": False}
+    ]
+    assert payload["summary"]["tool_call_rejections"] == 1

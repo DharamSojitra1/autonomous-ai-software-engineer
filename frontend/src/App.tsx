@@ -19,6 +19,8 @@ const EVENT_TYPES = [
   "patch_validated",
   "patch_not_produced",
   "patch_proposed",
+  "tests_started",
+  "tests_finished",
   "error",
   "cancel_requested",
   "cancelled",

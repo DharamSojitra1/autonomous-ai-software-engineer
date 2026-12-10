@@ -1,5 +1,6 @@
 import shutil
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -90,12 +91,15 @@ def delete_workspace(workspace_id: str) -> None:
     shutil.rmtree(workspace_path)
 
 
-def cleanup_expired_workspaces(now: float | None = None) -> list[str]:
+def cleanup_expired_workspaces(
+    now: float | None = None, is_busy: Callable[[str], bool] | None = None
+) -> list[str]:
     """Delete workspaces older than the configured TTL.
 
     Only real directories directly under the workspace root whose names are
-    canonical UUIDs are considered; anything else is left untouched. Returns
-    the IDs that were deleted.
+    canonical UUIDs are considered; anything else is left untouched. Workspaces
+    for which ``is_busy`` returns true (for example, a run is in progress) are
+    kept. Returns the IDs that were deleted.
     """
     settings = get_settings()
     root = settings.workspace_root
@@ -117,6 +121,9 @@ def cleanup_expired_workspaces(now: float | None = None) -> list[str]:
                 continue
 
             if entry.stat().st_mtime >= cutoff:
+                continue
+
+            if is_busy is not None and is_busy(entry.name):
                 continue
 
             shutil.rmtree(entry)

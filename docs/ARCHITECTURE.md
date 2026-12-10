@@ -30,6 +30,8 @@ FastAPI app
   - patch routes (GET /runs/{id}/patches, /patches/{id}, /diff, /audit; POST /validate, /approval, /apply)
     - patching (app/patching/patches.py): in-memory validation, unified diff, atomic apply with rollback
     - patch service: revalidation (stale detection), approval bound to diff hash + base fingerprint, audit
+    - patch test service: before/after test runs in the sandbox (GET/POST /patches/{id}/tests)
+      - sandbox (app/sandbox/): command policy, Docker runner (no network, read-only copy, limits), JUnit + exit-code parser
   - /ui: React app built from frontend/ (frontend/dist)
 
 Limits (iterations, tool calls, wall-clock time, cancellation) are enforced in code before each model call. A finding is kept as "verified" only if a tool returned that file's content during the run. Workspaces live on the filesystem; runs and events live in data/app.db.

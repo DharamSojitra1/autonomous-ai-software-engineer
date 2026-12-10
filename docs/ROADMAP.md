@@ -30,7 +30,7 @@ Phase 1 status: Implemented and verified by tests (2026-12-09). Symlink tests ar
 - [x] Add timeouts, iteration caps, cancellation, and structured errors
 - [x] Persist runs and events (SQLite); stream progress over SSE; minimal UI
 - [x] Build the evaluation harness and prompt-injection containment tests
-- [ ] Record a baseline evaluation with the real LLM (needs GROQ_API_KEY)
+- [~] Record a baseline evaluation with the real LLM (first run 2026-12-10: 7/10 completed, recall 0.70, precision 0.30, verified hits 0; fixes applied, post-fix re-run pending on Groq quota — see TASK_LOG)
 
 Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). The real-model baseline metrics have not been measured yet.
 
@@ -43,12 +43,13 @@ Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). Th
 - [ ] Measure patch quality with a real model (`eval/run_eval.py --mode fix`; needs GROQ_API_KEY)
 
 ## Phase 4 — Isolated test execution
-- [ ] Select and document the sandbox design
-- [ ] Enforce CPU, memory, time, disk, and output limits
-- [ ] Define network access policy
-- [ ] Run approved test commands in isolation
-- [ ] Report test results accurately
-- [ ] Test sandbox escape and unsafe-command boundaries as appropriate
+- [x] Select and document the sandbox design (DEC-014)
+- [~] Enforce CPU, memory, time, disk, and output limits (configured and unit-tested; not yet verified on a Docker daemon)
+- [x] Define network access policy (no network)
+- [~] Run approved test commands in isolation (runner and command policy written; needs Docker to verify)
+- [x] Report test results accurately (JUnit + exit code must agree, otherwise "ambiguous")
+- [ ] Test sandbox escape and unsafe-command boundaries (tests written, skipped until Docker is installed)
+- [x] Wire test runs into the agent/run flow, API and UI (before/after tests for a proposed patch; unverified on a real Docker daemon)
 
 ## Phase 5 — Optional GitHub workflow
 - [ ] Choose least-privilege GitHub authentication
@@ -61,7 +62,7 @@ Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). Th
 - [ ] Add authentication if required by the deployment model
 - [ ] Add structured logging and observability
 - [ ] Add rate limits and usage controls
-- [ ] Add CI and a repeatable test suite
+- [~] Add CI and a repeatable test suite (`.github/workflows/ci.yml` written; runs once pushed — not yet run)
 - [ ] Dockerize and document deployment
 - [ ] Add architecture diagrams, demo, screenshots, and measured evaluation results
 

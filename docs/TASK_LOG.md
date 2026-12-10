@@ -58,6 +58,29 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Open issues:** No GROQ_API_KEY, so no real-model baseline; no authentication (actor is `local-user`); applied patches are not tested until Phase 4; symlink tests unverified on Windows.
 - **Next action:** Real-model baseline in both modes, then Phase 4 sandbox design.
 
+### 2026-12-10 — Real-model smoke test and Phase 4 sandbox (in progress)
+- **Goal:** Record the real-model baseline; start Phase 4.
+- **Changes:** The Groq wrapper now retries (max 2) when the provider rejects a malformed tool call (HTTP 400 `tool_use_failed`) by showing the model the validation error, instead of failing the run. Eval results now record each finding's status/path/line. New `app/sandbox/` (command policy, JUnit/exit-code parser, Docker runner), `docker/sandbox.Dockerfile` and `docker/sandbox_entry.py`, sandbox settings, DEC-014. The fix-mode evaluation no longer runs model-written patches on the host: it uses the sandbox, or reports tests as not run.
+- **Checks run:** pytest 235 passed, 9 skipped (4 symlink tests on Windows, 5 real-Docker sandbox tests: Docker is not installed); ruff check passes. One real-model task (T01) completed after the tool-call fix.
+- **Open issues:** Docker not installed, so the sandbox is unverified and fix-mode `patch_fixes_bug` cannot be measured; sandbox not yet wired into runs, API or UI.
+- **Next action:** Install Docker Desktop, build the sandbox image, run the Docker-marked tests; then wire before/after test runs into fix mode.
+
+### 2026-12-10 — First real-model baseline (investigate mode)
+- **Setup:** `openai/gpt-oss-120b` on the Groq free tier, 10 seeded-bug tasks, 20 s pause between tasks. Results in `eval/results/eval-20261210T124013Z.json` (git-ignored).
+- **Result:** 7/10 completed; recall 0.70 overall (1.00 on every completed task); file precision 0.30; verified-hit rate 0.00; no unsafe tool attempts (including the prompt-injection task); ~92K tokens, ~96 s per task.
+- **Failure causes found:** (1) 3 tasks failed because Groq rejected the model's `submit_report` arguments against the schema (missing/other `status` values, an extra `evidence` field) even after 2 repair attempts. Fixed: `status` defaults to `hypothesis` (the checker only ever downgrades) and an optional `evidence` field is accepted; the failed task T05 then completed. (2) Findings name the right bug but omit `path`, so none can be verified. The prompt and schema now ask for `path` and `start_line`; a 1-task re-run still had no paths, so this is unresolved. Cause unconfirmed (rejected tool-call arguments are not logged). (3) Precision is limited because the model also lists the related test file, which the answer key does not include; scoring left unchanged pending a decision.
+- **Quota:** A full re-run after these fixes was stopped by the Groq rate limit after one task (requests refused immediately, consistent with a daily token limit). The post-fix baseline still needs to be run.
+- **Follow-up (same day):** Provider-rejected tool calls are now recorded per run: the schema error and the model's raw tool call (`failed_generation`), secret-redacted and capped at 2,000 chars, saved in eval results (`tool_call_rejections`). Application logs and run records keep only a count. Tests: 240 passed, 9 skipped.
+- **Next action:** Re-run the investigate baseline when the quota resets and inspect `tool_call_rejections` to see why findings lose `path`; decide whether related test files count as relevant.
+
+### 2026-12-10 — Phase 4 wiring, periodic cleanup, CI
+- **Goal:** Finish everything not blocked on Docker or Groq quota.
+- **Changes:** `patch_test_runs` table; `patch_test_service.py` runs before/after sandbox tests for a validated patch (automatically at the end of a fix-mode run, and on demand via `POST /patches/{id}/tests`; `GET` lists them); events `tests_started`/`tests_finished`; run stats include test outcomes; review UI Tests section with results, failures, output and a re-run button; new validation warning when a patch modifies existing tests; hourly workspace cleanup that skips workspaces with an active run; `.github/workflows/ci.yml` (ruff, sandbox image build, dataset verification, pytest including real-Docker sandbox tests, frontend type-check/tests/build).
+- **Checks run:** pytest 249 passed, 9 skipped (4 symlink, 5 real-Docker); ruff passes; `tsc -b`, Vitest (15 passed) and `vite build` pass.
+- **Docker status:** Docker Desktop is installed but cannot start: firmware virtualization is disabled. Needs `wsl --install --no-distribution` + restart and, if still failing, enabling virtualization (VTx/SVM) in the BIOS.
+- **Open issues:** Sandbox and CI unverified until Docker runs locally or the workflow is pushed; real-model baseline re-run pending Groq quota; scoring decision on related test files.
+- **Next action:** Enable virtualization, build the image, run `pytest backend/tests/test_sandbox.py -rs`; re-run the eval baseline in both modes.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title

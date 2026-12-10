@@ -218,3 +218,43 @@ def test_upload_accepts_normal_compressed_source(root: Path):
     )
 
     assert response.status_code == 201
+
+
+def test_cleanup_skips_busy_workspaces(tmp_path, monkeypatch):
+    settings = get_settings()
+    monkeypatch.setattr(settings, "workspace_root", tmp_path)
+    busy, idle = str(uuid4()), str(uuid4())
+    (tmp_path / busy).mkdir()
+    (tmp_path / idle).mkdir()
+
+    deleted = cleanup_expired_workspaces(now=time.time() + 10_000 * 3600, is_busy=lambda w: w == busy)
+
+    assert deleted == [idle]
+    assert (tmp_path / busy).is_dir()
+
+
+def test_periodic_cleanup_runs_and_survives_errors(monkeypatch):
+    import asyncio
+
+    import app.main as main_module
+
+    calls = []
+
+    def fake_cleanup(is_busy=None):
+        calls.append(is_busy)
+        if len(calls) == 1:
+            raise OSError("disk hiccup")
+        return []
+
+    monkeypatch.setattr(main_module, "cleanup_expired_workspaces", fake_cleanup)
+
+    async def scenario():
+        task = asyncio.create_task(main_module._periodic_cleanup(0.01))
+        while len(calls) < 2:
+            await asyncio.sleep(0.01)
+        task.cancel()
+
+    asyncio.run(asyncio.wait_for(scenario(), timeout=5))
+
+    assert len(calls) >= 2
+    assert calls[0] == main_module.run_manager.has_active_run

@@ -5,13 +5,18 @@ and retries live in one place, and tests can swap in ``ScriptedChatModel``
 without network access.
 """
 
+import logging
 from collections.abc import Callable, Sequence
+from dataclasses import asdict, dataclass
 from itertools import count
 from typing import Any, Protocol
 
-from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 
 from app.config import Settings, get_settings
+from app.core.redaction import redact_secrets
+
+logger = logging.getLogger(__name__)
 
 
 class LLMError(RuntimeError):
@@ -57,6 +62,9 @@ class GroqChatModel:
             timeout=settings.llm_timeout_seconds,
             max_retries=settings.llm_max_retries,
         )
+        # Tool calls the provider rejected during this model's lifetime (one model
+        # is created per run or evaluation task), kept for diagnosis.
+        self.tool_call_rejections: list[ToolCallRejection] = []
 
     def invoke(
         self,
@@ -69,14 +77,85 @@ class GroqChatModel:
         if tools:
             runnable = self._client.bind_tools(list(tools), tool_choice=tool_choice)
 
-        try:
-            result = runnable.invoke(list(messages))
-        except Exception as exc:  # provider SDKs raise many exception types
-            raise _translate_error(exc) from exc
+        history = list(messages)
+        for attempt in range(MAX_TOOL_CALL_REPAIRS + 1):
+            try:
+                result = runnable.invoke(history)
+                break
+            except Exception as exc:  # provider SDKs raise many exception types
+                rejection = _tool_call_rejection(exc)
+                if rejection is None:
+                    raise _translate_error(exc) from exc
+                rejection.attempt = attempt + 1
+                rejection.gave_up = attempt == MAX_TOOL_CALL_REPAIRS
+                self.tool_call_rejections.append(rejection)
+                # Content stays out of the application log; only the fact is logged.
+                logger.info(
+                    "Provider rejected a tool call (attempt %d%s).",
+                    rejection.attempt,
+                    ", giving up" if rejection.gave_up else "",
+                )
+                if rejection.gave_up:
+                    raise _translate_error(exc) from exc
+                # The provider validated the tool arguments against the schema and
+                # refused them. Show the model the error and let it try again.
+                history = [
+                    *history,
+                    HumanMessage(TOOL_CALL_REPAIR_PROMPT.format(error=rejection.message)),
+                ]
 
         if not isinstance(result, AIMessage):
             raise LLMError("The model returned an unexpected response type.")
         return result
+
+
+# Groq checks tool-call arguments against the JSON schema server-side and returns
+# HTTP 400 ("tool_use_failed") when they do not match, instead of passing them on.
+MAX_TOOL_CALL_REPAIRS = 2
+TOOL_CALL_REPAIR_PROMPT = (
+    "Your last tool call was rejected because its arguments did not match the tool's "
+    "schema: {error}\nCall the tool again using exactly the parameter names and types "
+    "in its schema, with no extra properties."
+)
+
+
+MAX_REJECTION_MESSAGE_CHARS = 600
+MAX_FAILED_GENERATION_CHARS = 2_000
+
+
+@dataclass
+class ToolCallRejection:
+    """A tool call the provider refused: its schema errors and what the model sent.
+
+    ``failed_generation`` is the model's raw output, which can echo repository
+    content, so it is secret-redacted and size-capped, and only stored in run
+    diagnostics (evaluation results), never written to the application log.
+    """
+
+    message: str
+    failed_generation: str | None = None
+    attempt: int = 0
+    gave_up: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def _tool_call_rejection(exc: Exception) -> ToolCallRejection | None:
+    """Describe the rejection if the provider refused a malformed tool call."""
+    if getattr(exc, "status_code", None) != 400:
+        return None
+    text = str(exc)
+    if "tool_use_failed" not in text and "Tool call validation failed" not in text:
+        return None
+    body = getattr(exc, "body", None)
+    error = body.get("error", body) if isinstance(body, dict) else None
+    error = error if isinstance(error, dict) else {}
+    message, _ = redact_secrets(str(error.get("message") or text)[:MAX_REJECTION_MESSAGE_CHARS])
+    generation = error.get("failed_generation")
+    if generation is not None:
+        generation, _ = redact_secrets(str(generation)[:MAX_FAILED_GENERATION_CHARS])
+    return ToolCallRejection(message=message, failed_generation=generation)
 
 
 def _translate_error(exc: Exception) -> LLMError:

@@ -40,7 +40,7 @@ router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
     status_code=status.HTTP_201_CREATED,
 )
 def create_workspace_endpoint() -> WorkspaceCreateResponse:
-    cleanup_expired_workspaces()
+    cleanup_expired_workspaces(is_busy=run_manager.has_active_run)
 
     try:
         workspace_id, _ = create_workspace()
@@ -86,7 +86,7 @@ def upload_workspace(file: Annotated[UploadFile, File()]) -> WorkspaceCreateResp
 
         with ZipFile(file.file) as archive:
             entries = validate_archive(archive)
-            cleanup_expired_workspaces()
+            cleanup_expired_workspaces(is_busy=run_manager.has_active_run)
             workspace_id, workspace_path = create_workspace()
             extract_archive(archive, entries, workspace_path)
 

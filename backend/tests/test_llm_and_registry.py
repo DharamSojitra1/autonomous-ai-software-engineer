@@ -57,6 +57,78 @@ def test_error_translation():
     assert isinstance(generic, LLMError) and not isinstance(generic, LLMQuotaError)
 
 
+class BadRequestError(Exception):
+    """Shaped like groq.BadRequestError for a schema-rejected tool call."""
+
+    status_code = 400
+
+    def __init__(
+        self,
+        message="Tool call validation failed: missing properties: 'title'",
+        failed_generation='{"name": "submit_report", "arguments": {"file": "a.py"}}',
+    ):
+        super().__init__(f"Error code: 400 - {message}")
+        self.body = {
+            "error": {"message": message, "code": "tool_use_failed", "failed_generation": failed_generation}
+        }
+
+
+class FlakyClient:
+    def __init__(self, failures: list[Exception]):
+        self.failures = failures
+        self.calls: list[list] = []
+
+    def bind_tools(self, tools, tool_choice=None):
+        return self
+
+    def invoke(self, messages):
+        self.calls.append(list(messages))
+        if self.failures:
+            raise self.failures.pop(0)
+        return AIMessage("ok")
+
+
+def groq_with(monkeypatch, client: FlakyClient) -> GroqChatModel:
+    monkeypatch.setattr(get_settings(), "groq_api_key", SecretStr("test-key-not-real"))
+    model = create_chat_model()
+    model._client = client
+    return model
+
+
+def test_rejected_tool_call_is_retried_with_the_error(monkeypatch):
+    client = FlakyClient([BadRequestError()])
+    model = groq_with(monkeypatch, client)
+
+    reply = model.invoke([HumanMessage("task")], tools=[{"type": "function"}])
+
+    assert reply.content == "ok"
+    assert len(client.calls) == 2
+    repair = client.calls[1][-1]
+    assert isinstance(repair, HumanMessage)
+    assert "missing properties: 'title'" in repair.content
+    assert len(client.calls[0]) == 1  # the caller's message list is not mutated
+
+
+def test_tool_call_repairs_are_bounded(monkeypatch):
+    client = FlakyClient([BadRequestError() for _ in range(5)])
+    model = groq_with(monkeypatch, client)
+
+    with pytest.raises(LLMError, match="Tool call validation failed"):
+        model.invoke([HumanMessage("task")], tools=[{"type": "function"}])
+
+    assert len(client.calls) == 3
+
+
+def test_other_bad_requests_are_not_retried(monkeypatch):
+    client = FlakyClient([BadRequestError("context length exceeded")])
+    model = groq_with(monkeypatch, client)
+
+    with pytest.raises(LLMError, match="context length"):
+        model.invoke([HumanMessage("task")])
+
+    assert len(client.calls) == 1
+
+
 def test_scripted_model_records_calls_and_runs_out():
     model = ScriptedChatModel([AIMessage("hi")])
 
@@ -136,3 +208,53 @@ def test_large_output_is_truncated(tmp_path: Path):
     assert result.ok and result.truncated
     assert "Output truncated" in result.output
     assert len(result.output) < 800
+
+
+def test_finding_status_defaults_to_hypothesis_and_evidence_is_accepted():
+    from app.agent.report import InvestigationReport
+
+    report = InvestigationReport.model_validate(
+        {
+            "summary": "s",
+            "findings": [{"title": "t", "explanation": "e", "path": "a.py", "evidence": "return a - b"}],
+        }
+    )
+
+    assert report.findings[0].status == "hypothesis"
+    assert report.findings[0].evidence == "return a - b"
+
+
+def test_rejections_are_recorded_with_what_the_model_sent(monkeypatch, caplog):
+    client = FlakyClient([BadRequestError()])
+    model = groq_with(monkeypatch, client)
+
+    with caplog.at_level("INFO"):
+        model.invoke([HumanMessage("task")], tools=[{"type": "function"}])
+
+    [rejection] = model.tool_call_rejections
+    assert "missing properties: 'title'" in rejection.message
+    assert '"file": "a.py"' in rejection.failed_generation
+    assert (rejection.attempt, rejection.gave_up) == (1, False)
+    # The application log records the fact, not the model's output.
+    assert "a.py" not in caplog.text and "rejected a tool call" in caplog.text
+
+
+def test_final_rejection_is_marked_and_secrets_are_redacted(monkeypatch):
+    key = "AKIA" + "ABCDEFGHIJKLMNOP"
+    client = FlakyClient([BadRequestError(failed_generation=f'{{"key": "{key}"}}') for _ in range(3)])
+    model = groq_with(monkeypatch, client)
+
+    with pytest.raises(LLMError):
+        model.invoke([HumanMessage("task")], tools=[{"type": "function"}])
+
+    assert [r.gave_up for r in model.tool_call_rejections] == [False, False, True]
+    assert all(key not in (r.failed_generation or "") for r in model.tool_call_rejections)
+
+
+def test_failed_generation_is_size_capped(monkeypatch):
+    client = FlakyClient([BadRequestError(failed_generation="x" * 50_000)])
+    model = groq_with(monkeypatch, client)
+
+    model.invoke([HumanMessage("task")], tools=[{"type": "function"}])
+
+    assert len(model.tool_call_rejections[0].failed_generation) == 2_000

@@ -1,0 +1,68 @@
+# Lint and test on every push and pull request. No secrets are used: all agent
+# tests run against a scripted fake LLM. Linux runners have Docker, so the
+# sandbox's real-container tests and the symlink tests run here too.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Lint
+        run: python -m ruff check backend eval docker
+
+      - name: Build sandbox image
+        run: docker build -f docker/sandbox.Dockerfile -t ai-swe-sandbox:py3.12 docker
+
+      - name: Verify evaluation dataset
+        # Trusted, project-authored fixtures only (see eval/README.md).
+        run: python eval/verify_dataset.py
+
+      - name: Tests
+        run: python -m pytest -q -rs
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npx tsc -b
+      - run: npx vitest run
+      - run: npx vite build
