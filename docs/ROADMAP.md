@@ -18,15 +18,21 @@ Phase 0 remains open because the final repository input, supported language, san
 - [x] Show file contents and search matches with path/line references
 - [x] Add tests for path traversal, symlinks, archive safety, binary files, and size limits
 
-Phase 1 status: In progress. The current read-only slice is implemented, but broader file-policy decisions, cleanup/lifecycle behavior, and evaluation repositories remain.
+- [x] Build the seeded-bug evaluation dataset (10 repos, verified fail-before/pass-after)
+
+Phase 1 status: Implemented and verified by tests (2026-12-09). Symlink tests are skipped on Windows and still need a Linux/CI run. Broader file-type policy remains a later refinement.
 
 ## Phase 2 — Investigation agent
-- [ ] Add bounded LangGraph workflow
-- [ ] Define typed task state and tool schemas
-- [ ] Integrate a compatible LLM through centralized configuration
-- [ ] Add repository investigation and test-discovery tools
-- [ ] Add timeouts, iteration caps, cancellation, and structured errors
-- [ ] Evaluate on a small curated task set
+- [x] Add bounded LangGraph workflow
+- [x] Define typed task state and tool schemas
+- [x] Integrate a compatible LLM through centralized configuration
+- [x] Add repository investigation tools (test-discovery is done through list/search for now)
+- [x] Add timeouts, iteration caps, cancellation, and structured errors
+- [x] Persist runs and events (SQLite); stream progress over SSE; minimal UI
+- [x] Build the evaluation harness and prompt-injection containment tests
+- [ ] Record a baseline evaluation with the real LLM (needs GROQ_API_KEY)
+
+Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). The real-model baseline metrics have not been measured yet.
 
 ## Phase 3 — Patch proposal and review
 - [ ] Generate patch/diff proposals

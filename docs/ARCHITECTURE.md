@@ -2,7 +2,7 @@
 
 ## Status
 
-The full architecture remains proposed. The verified implementation currently covers only the FastAPI edge, configuration, workspace creation, safe ZIP ingestion, and read-only repository services/tools. Agent orchestration, persistence, sandbox execution, UI, and external integrations are not implemented.
+The implementation covers the FastAPI edge, workspaces and safe ZIP ingestion, read-only repository tools, the read-only LangGraph investigation agent, SQLite run persistence, SSE streaming, and a minimal UI. Patch proposal, approval, sandbox execution, and GitHub integration are not implemented.
 
 ## Verified current slice
 
@@ -11,14 +11,24 @@ Current flow:
 FastAPI app
   - health/root routes
   - workspace routes
-    - workspace creation
+    - workspace creation, info, delete, TTL cleanup
     - ZIP validation and extraction
     - read-only repository service
       - list files
-      - read UTF-8 file
+      - read UTF-8 file (optional line range)
       - search literal text
+      - secret redaction on returned text
 
-The current slice stores workspaces on the configured filesystem root and has no database or task/run persistence.
+  - run routes (POST /runs, GET /runs/{id}, /events, /stream (SSE), /cancel)
+    - run service: background thread pool, cancel flags, SQLite runs + events
+      - LangGraph investigation graph (app/agent/graph.py)
+          plan -> agent <-> tools -> (summarize) -> finalize
+        - LLM wrapper (app/agent/llm.py): Groq, central config, fake for tests
+        - tool registry (app/tools/registry.py): Pydantic-validated read-only tools
+        - report verification (app/agent/report.py): evidence-checked findings
+  - /ui static page
+
+Limits (iterations, tool calls, wall-clock time, cancellation) are enforced in code before each model call. A finding is kept as "verified" only if a tool returned that file's content during the run. Workspaces live on the filesystem; runs and events live in data/app.db.
 
 ## Logical flow
 

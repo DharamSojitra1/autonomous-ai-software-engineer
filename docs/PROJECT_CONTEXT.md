@@ -18,10 +18,11 @@ This document is the concise handoff context for a new chat or AI assistant. Kee
 
 ## Current status
 
-- Phase: Phase 1 — read-only repository understanding, in progress.
+- Phase: Phases 1 and 2 implemented and tested (2026-12-09); next is the real-LLM baseline evaluation, then Phase 3 (patch proposal).
 - A FastAPI backend baseline is present and includes health/root routes, workspace creation, ZIP upload, safe archive extraction, file listing, UTF-8 file reading, and literal code search.
 - Tests exist for the implemented health, workspace, repository, upload, and security behavior. On 2026-12-09, 29 tests passed and 2 symlink tests were skipped on Windows (symlink creation not permitted); Ruff lint passes.
-- No LLM investigation loop, patch proposal/application flow, sandboxed test runner, frontend, database, authentication, or GitHub integration has been verified.
+- The read-only investigation agent, SQLite run history, SSE streaming, a minimal /ui page and the evaluation dataset/harness exist and are tested with a scripted fake LLM. No real-LLM run has been measured (no GROQ_API_KEY was configured).
+- No patch proposal/application flow, sandboxed test runner, authentication, or GitHub integration exists.
 - Product requirements and safety boundaries still need to be agreed before consequential automation is added.
 - The user prefers to understand the project and its design before rushing into implementation.
 - Cost matters: start with available free LLM API access where feasible, including a compatible Groq model, while respecting changing quotas and model capabilities.
@@ -50,7 +51,8 @@ Do not copy the entire previous project by default. Inspect source code, license
 ## Current implementation notes
 
 - Workspace storage defaults to data/workspaces and is configurable through settings.
-- The implemented read-only repository service ignores common generated directories and selected environment files, rejects traversal and symlink access, limits file reads/searches, and returns workspace-relative paths.
+- The implemented read-only repository service ignores common generated directories and selected environment files, rejects traversal and symlink access, limits file reads/searches, redacts likely secrets in returned text, supports line-range reads, and returns workspace-relative paths.
+- Workspaces can be inspected (GET) and deleted (DELETE) through the API and expire after workspace_ttl_hours (default 24).
 - ZIP validation rejects empty archives, unsafe paths, duplicate paths, symlinks, encrypted entries, excessive entry counts, and excessive expanded size.
 - Resolved on 2026-12-09: fastapi-swagger-ui-theme and python-multipart are declared in the dependency manifests, the duplicate max_upload_size_mb setting was removed, and local data/ is git-ignored.
 

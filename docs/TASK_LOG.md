@@ -4,10 +4,10 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 
 ## Current status
 
-- **Phase:** Phase 1 — Read-only repository understanding
-- **Status:** In progress
-- **Last update:** Dependency, configuration, and lint clean-up
-- **Next action:** Complete the remaining Phase 1 work: workspace lifecycle/cleanup, line-bounded reads with redaction, ZIP compression-ratio checks, and the seeded-bug evaluation repositories.
+- **Phase:** Phases 1 and 2 implemented; Phase 2 real-model baseline pending
+- **Status:** Implemented and tested with a scripted fake LLM
+- **Last update:** Evaluation dataset and read-only investigation agent
+- **Next action:** Add GROQ_API_KEY, run `eval/run_eval.py` to record baseline metrics, confirm DEC-007 to DEC-010, then start Phase 3.
 
 ## Session entries
 
@@ -33,6 +33,22 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Result:** The backend installs from declared dependencies and lint is clean. Behavior is unchanged.
 - **Open issues:** Symlink tests are unverified on this machine; ruff format has not been applied (13 files would be reformatted).
 - **Next action:** Workspace lifecycle, line-bounded reads with redaction, compression-ratio check, and evaluation repositories.
+
+### 2026-12-09 — Workspace lifecycle, line-range reads, redaction, ZIP ratio
+- **Goal:** Finish the remaining Phase 1 code items.
+- **Changes:** Added `core/redaction.py` (pattern-based secret redaction, line-count preserving) applied to file reads and search; `read_repository_file_lines` and `start_line`/`end_line` on the read API and `read_file` tool; `GET` and `DELETE /api/v1/workspaces/{id}`; TTL cleanup of expired workspaces on startup and on workspace creation; per-entry ZIP compression-ratio limit. New settings: `max_compression_ratio` (100), `workspace_ttl_hours` (24; 0 disables cleanup).
+- **Checks run:** pytest (67 passed, 3 skipped: symlink tests need symlink privileges on Windows); ruff check (pass); route and /docs smoke check.
+- **Result:** Phase 1 code items are implemented; behavior of existing endpoints is unchanged except the file-read response has extra fields and returned text is redacted.
+- **Open issues:** Symlink-related tests unverified on Windows; no periodic cleanup timer; redaction is heuristic; evaluation repositories not yet built.
+- **Next action:** Seeded-bug evaluation repositories.
+
+### 2026-12-09 — Evaluation dataset and Phase 2 investigation agent
+- **Goal:** Complete Phase 1 (evaluation repos) and Phase 2 (bounded read-only investigation agent) with tests.
+- **Changes:** `eval/` with 10 seeded-bug repos, `tasks.json`, verifier and harness CLIs; `app/agent/` (LLM wrapper + scripted fake, prompts, report schema with evidence checks, LangGraph graph with limits/cancellation/compaction); `app/tools/registry.py`; `app/db/database.py` (SQLite); `app/services/run_service.py`; run API with events and SSE; `/ui` page; startup recovery of interrupted runs; 409 when deleting a workspace with an active run; leading `/` paths rejected explicitly.
+- **Checks run:** pytest 138 passed, 3 skipped (symlink tests on Windows); threaded run tests repeated 3x; ruff check passes; all 10 seeded bugs verified fail-before/pass-after; UI exercised in a browser against a local server using the scripted model.
+- **Result:** Phases 1 and 2 implemented. Agent quality with a real model is unmeasured.
+- **Open issues:** No GROQ_API_KEY configured, so no real-model baseline yet; DEC-007 to DEC-010 need confirmation; symlink tests unverified on Windows; no API authentication.
+- **Next action:** Real-model evaluation baseline, then Phase 3 planning.
 
 ## Entry template
 

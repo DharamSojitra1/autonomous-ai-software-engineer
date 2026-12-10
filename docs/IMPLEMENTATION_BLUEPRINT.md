@@ -611,9 +611,10 @@ required yet.
   creation, ZIP upload, archive validation/extraction, repository file
   listing, UTF-8 file reading, literal search, response schemas, and focused
   API/security tests.
-- Remaining: dedicated path abstraction, workspace lifecycle/cleanup,
-  metadata/delete endpoints, line-bounded reads and redaction, evaluation
-  repositories, and full integration verification.
+- Also implemented: workspace metadata/delete endpoints, TTL cleanup,
+  line-range reads, secret redaction, and a ZIP compression-ratio limit.
+- Remaining: dedicated path abstraction, evaluation repositories, and
+  full integration verification.
 
 ### A. Bootstrap
 

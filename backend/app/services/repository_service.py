@@ -1,4 +1,7 @@
+from dataclasses import dataclass
 from pathlib import Path, PureWindowsPath
+
+from app.core.redaction import redact_secrets
 
 IGNORED_DIRS = {
     ".git",
@@ -24,6 +27,17 @@ class UnsafeRepositoryPathError(ValueError):
     """Raised when a requested path is unsafe or escapes the workspace."""
 
 
+@dataclass(frozen=True)
+class FileSlice:
+    """A (possibly partial) redacted view of a repository file."""
+
+    content: str
+    start_line: int
+    end_line: int
+    total_lines: int
+    redactions: int
+
+
 def resolve_workspace_path(workspace: Path, relative_path: str = ".") -> Path:
     """Resolve a workspace-relative path while rejecting symlinks and escapes."""
     root = workspace.resolve()
@@ -31,7 +45,7 @@ def resolve_workspace_path(workspace: Path, relative_path: str = ".") -> Path:
     if not root.is_dir():
         raise FileNotFoundError("Workspace does not exist.")
 
-    if not relative_path or "\\" in relative_path:
+    if not relative_path or "\\" in relative_path or relative_path.startswith("/"):
         raise UnsafeRepositoryPathError("Invalid repository path.")
 
     windows_path = PureWindowsPath(relative_path)
@@ -97,7 +111,7 @@ def list_repository_files(workspace: Path) -> list[str]:
     return sorted(files)
 
 
-def read_repository_file(workspace: Path, relative_path: str) -> str:
+def _read_raw_text(workspace: Path, relative_path: str) -> str:
     from app.config import get_settings
 
     target = resolve_workspace_path(workspace, relative_path)
@@ -130,6 +144,60 @@ def read_repository_file(workspace: Path, relative_path: str) -> str:
         return target.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
         raise ValueError("File is not valid UTF-8 text.") from exc
+
+
+def read_repository_file(workspace: Path, relative_path: str) -> str:
+    """Read a whole UTF-8 file with likely secrets redacted."""
+    content, _ = redact_secrets(_read_raw_text(workspace, relative_path))
+    return content
+
+
+def read_repository_file_lines(
+    workspace: Path,
+    relative_path: str,
+    *,
+    start_line: int | None = None,
+    end_line: int | None = None,
+) -> FileSlice:
+    """Read an inclusive, 1-based line range of a file with secrets redacted.
+
+    Omitted bounds default to the start/end of the file. Redaction runs on the
+    whole file before slicing so multi-line secrets are caught and line
+    numbers stay accurate.
+    """
+    if start_line is not None and start_line < 1:
+        raise ValueError("start_line must be 1 or greater.")
+
+    if end_line is not None and end_line < 1:
+        raise ValueError("end_line must be 1 or greater.")
+
+    if start_line is not None and end_line is not None and end_line < start_line:
+        raise ValueError("end_line must not be less than start_line.")
+
+    raw = _read_raw_text(workspace, relative_path)
+    redacted, _ = redact_secrets(raw)
+    redacted_lines = redacted.splitlines(keepends=True)
+    raw_lines = raw.splitlines(keepends=True)
+    total_lines = len(redacted_lines)
+
+    if total_lines == 0:
+        if start_line not in (None, 1):
+            raise ValueError("start_line is beyond the end of the file.")
+        return FileSlice("", 0, 0, 0, 0)
+
+    first = start_line or 1
+    last = min(end_line or total_lines, total_lines)
+
+    if first > total_lines:
+        raise ValueError("start_line is beyond the end of the file.")
+
+    selected = "".join(redacted_lines[first - 1 : last])
+    # Count redaction markers added in this slice (ignoring any that were
+    # already present in the original text).
+    original = "".join(raw_lines[first - 1 : last])
+    redactions = selected.count("[REDACTED") - original.count("[REDACTED")
+
+    return FileSlice(selected, first, last, total_lines, redactions)
 
 
 def search_repository_code(
@@ -169,7 +237,7 @@ def search_repository_code(
             if candidate.stat().st_size > max_bytes:
                 continue
 
-            content = candidate.read_text(encoding="utf-8")
+            content, _ = redact_secrets(candidate.read_text(encoding="utf-8"))
         except (
             OSError,
             UnicodeDecodeError,

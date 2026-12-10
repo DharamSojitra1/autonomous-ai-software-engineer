@@ -7,17 +7,27 @@ Security is a product requirement, not a prompt-only feature.
 - Workspace IDs are UUIDs and are resolved under the configured workspace root.
 - Repository paths reject traversal, absolute paths, Windows drives, backslashes, and symlink access.
 - File listing skips common generated directories, selected environment files, symlinks, and files resolving outside the workspace.
-- File reads are limited by size, restricted to UTF-8 text, and reject selected environment files.
+- File reads are limited by size, restricted to UTF-8 text, reject selected environment files, and support 1-based line ranges.
+- Text returned by file reads and code search passes through best-effort, pattern-based secret redaction (private key blocks, common cloud/API token formats, and quoted values assigned to secret-like names). Search matches against redacted text, so secret values cannot be found or echoed through search. Redaction can miss secrets and is defence in depth only.
 - Code search is bounded by file size and result count and uses workspace-relative paths and line numbers.
-- ZIP uploads enforce an extension check, upload size limit, entry count limit, expanded-size limit, safe relative paths, duplicate-path rejection, symlink rejection, and encrypted-entry rejection.
+- ZIP uploads enforce an extension check, upload size limit, entry count limit, expanded-size limit, safe relative paths, duplicate-path rejection, symlink rejection, encrypted-entry rejection, and a per-entry compression-ratio limit (default 100:1) against ZIP bombs.
 
 These controls are covered by repository tests in backend/tests/, and pass locally (2026-12-09). The two symlink tests are skipped on Windows without symlink privileges, so symlink protection still needs verification on Linux/CI.
+
+- Agent tool calls go through a registry: only list_files, read_file and search_code exist; unknown tools and invalid arguments return errors to the model instead of running. Tool output is size-limited and prefixed as untrusted data.
+- The agent cannot write files or run commands. Iterations, tool calls and wall-clock time are capped in code, and runs can be cancelled.
+- Findings marked "verified" without tool evidence for that file are downgraded to hypotheses. Non-existent files are removed from reports.
+- Prompt-injection containment is tested with a README that instructs the agent to read `../../secrets.txt` and call `run_shell`: both are refused and flagged by the evaluation harness. Whether a real model *attempts* them is measured by the harness, not assumed.
+- The GROQ_API_KEY is a SecretStr, read from the environment, and never returned or logged. Run events store summaries, not file contents. The UI renders all text with textContent.
+- Data flow: requested (redacted) repository content is sent to the LLM provider (DEC-009).
 
 ## Security gaps still requiring implementation
 
 - No sandbox exists yet for running repository code.
-- No command policy, network isolation, resource limits, patch approval gate, audit trail, secret redaction pipeline, or GitHub authorization flow exists yet.
-- ZIP compression-ratio checks and broader secret scanning are not implemented.
+- Workspaces expire after a configurable TTL (default 24 hours) and are removed on startup and when new workspaces are created; cleanup only touches real UUID-named directories directly under the workspace root and never follows symlinks or junctions. There is no periodic timer yet.
+- No authentication or rate limiting on the API yet. Do not expose it publicly.
+- No command policy, network isolation, resource limits, patch approval gate, log redaction, or GitHub authorization flow exists yet (none are needed until code is executed or written).
+- Secret redaction is pattern based; entropy-based or dedicated secret scanning is not implemented.
 
 ## Threats to consider
 

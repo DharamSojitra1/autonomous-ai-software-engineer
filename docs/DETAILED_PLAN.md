@@ -88,7 +88,9 @@ Exit criteria: all Phase 0 roadmap boxes checked; no "Open" items left in DECISI
 
 Implemented in the repository: FastAPI bootstrap and health/root routes, environment-backed settings, workspace creation, ZIP upload and archive validation/extraction, repository file listing, UTF-8 file reads, literal code search, workspace API schemas/routes, and focused unit/API/security tests.
 
-Not yet implemented from this phase: a dedicated path module, workspace lookup/delete/cleanup lifecycle, metadata endpoint, delete endpoint, line-bounded reads/redaction, extension filtering policy, ripgrep integration, and evaluation repositories. Dependency/setup reconciliation was completed on 2026-12-09.
+Also implemented (2026-12-09): workspace lookup, metadata and delete endpoints, TTL-based cleanup (on startup and on workspace creation), 1-based line-range reads, pattern-based secret redaction for reads and search, and a ZIP compression-ratio limit. Dependency/setup reconciliation is complete.
+
+Not yet implemented from this phase: a dedicated `core/paths.py` module (path safety currently lives in `services/repository_service.py`), a periodic cleanup timer, extension filtering policy, ripgrep integration, and the evaluation repositories.
 
 **Goal:** safely load a repo and let code (not the LLM yet) list, read, and search it.
 

@@ -14,15 +14,15 @@
 | Language | Python >=3.11 | Backend and agent tools | Implemented baseline |
 | API | FastAPI | HTTP API; current routes include health and read-only workspace operations | Implemented baseline |
 | Validation | Pydantic / pydantic-settings | Response schemas and environment-backed settings | Implemented baseline |
-| Agent workflow | LangGraph | Stateful orchestration, routing, approval pauses | Dependency present; not implemented |
-| LLM provider | Groq API with a supported tool-calling model | Reasoning and tool selection | Proposed; verify current model and limits |
+| Agent workflow | LangGraph | Stateful orchestration, routing, approval pauses | Implemented (read-only investigation graph) |
+| LLM provider | Groq API, default `openai/gpt-oss-120b` | Reasoning and tool selection | Implemented default (DEC-007); real-model runs not yet measured |
 | Repository integration | GitHub API / GitHub App or approved token | Repository access and optional pull requests | Open decision |
 | Code search | Python literal search over filtered UTF-8 files | Find bounded text matches with paths and line numbers | Implemented baseline |
 | Testing | pytest; Ruff configured in project metadata | Verify behavior and future patches | Implemented; tests and lint pass locally (2026-12-09) |
 | Execution isolation | Container or dedicated sandbox | Safely run untrusted repository code | Must be designed before execution features |
-| Frontend | React + TypeScript + Vite | Developer workspace UI | Proposed |
+| Frontend | React + TypeScript + Vite | Developer workspace UI | Proposed; temporary static page at `/ui` (DEC-010) |
 | Styling | Tailwind CSS | UI styling | Proposed |
-| Database | To be decided | Users, tasks, approvals, run history | Open decision |
+| Database | SQLite via standard-library `sqlite3` | Run and event history | Implemented default (DEC-008) |
 | Observability | Structured logs; tracing tool to be selected | Debugging, latency, token/cost visibility | Not implemented |
 | Local development | Docker Compose where useful | Reproducible services | Proposed |
 | CI | GitHub Actions or equivalent | Automated checks | Not implemented |

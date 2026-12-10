@@ -4,7 +4,9 @@
 
 The repository currently contains tests for health behavior, workspace creation and unique IDs, ZIP upload success/failure and traversal rejection, repository file listing, safe path resolution, symlink and secret-file rejection, UTF-8 and binary handling, read-size limits, case-sensitive and case-insensitive literal search, empty queries, result limits, and workspace repository API behavior.
 
-On 2026-12-09, 29 tests passed and 2 symlink tests were skipped on Windows (symlink creation not permitted). Symlink protections therefore remain unverified on this machine.
+On 2026-12-09, 29 tests passed and 2 symlink tests were skipped on Windows (symlink creation not permitted). Symlink protections therefore remain unverified on this machine. Later on 2026-12-09, tests for redaction, line-range reads, workspace lifecycle/cleanup, and ZIP compression ratio were added: 67 passed, 3 skipped (all symlink-related).
+
+Phase 1/2 completion (2026-12-09): 138 passed, 3 skipped (symlink). New coverage: evaluation dataset verification (each seeded bug fails before and passes after its fix), LLM wrapper configuration and error translation, tool registry validation and rejection cases, agent graph (happy path, iteration/tool-call/time limits, forced report, invalid-report retry, LLM failure, cancellation, context compaction, evidence downgrade), run API (persistence, events, SSE, cancel, 503 without key, validation, delete-during-run conflict, restart recovery, UI page), evaluation harness scoring, and prompt-injection containment. All agent tests use `ScriptedChatModel`; no network calls are made. The UI was also checked manually in a browser against a local server with the scripted model.
 
 ## Testing layers
 

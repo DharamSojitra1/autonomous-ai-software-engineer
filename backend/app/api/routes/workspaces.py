@@ -1,7 +1,7 @@
 import shutil
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
-from uuid import UUID
 from zipfile import BadZipFile, ZipFile
 
 from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
@@ -13,13 +13,23 @@ from app.schemas.workspace import (
     WorkspaceCreateResponse,
     WorkspaceFileResponse,
     WorkspaceFilesResponse,
+    WorkspaceInfoResponse,
 )
 from app.services.repository_service import (
     list_repository_files,
-    read_repository_file,
+    read_repository_file_lines,
     search_repository_code,
 )
-from app.services.workspace_service import create_workspace
+from app.services.run_service import run_manager
+from app.services.workspace_service import (
+    InvalidWorkspaceIdError,
+    WorkspaceNotFoundError,
+    cleanup_expired_workspaces,
+    create_workspace,
+    delete_workspace,
+    get_workspace_info,
+    resolve_workspace,
+)
 
 router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
 
@@ -29,7 +39,9 @@ router = APIRouter(prefix="/workspaces", tags=["Workspaces"])
     response_model=WorkspaceCreateResponse,
     status_code=status.HTTP_201_CREATED,
 )
-async def create_workspace_endpoint() -> WorkspaceCreateResponse:
+def create_workspace_endpoint() -> WorkspaceCreateResponse:
+    cleanup_expired_workspaces()
+
     try:
         workspace_id, _ = create_workspace()
     except OSError as exc:
@@ -74,6 +86,7 @@ def upload_workspace(file: Annotated[UploadFile, File()]) -> WorkspaceCreateResp
 
         with ZipFile(file.file) as archive:
             entries = validate_archive(archive)
+            cleanup_expired_workspaces()
             workspace_id, workspace_path = create_workspace()
             extract_archive(archive, entries, workspace_path)
 
@@ -112,29 +125,77 @@ def upload_workspace(file: Annotated[UploadFile, File()]) -> WorkspaceCreateResp
 def get_workspace_path(workspace_id: str) -> Path:
     """Resolve and validate a workspace ID against the configured root."""
     try:
-        parsed_id = UUID(workspace_id)
-    except ValueError as exc:
+        return resolve_workspace(workspace_id)
+    except InvalidWorkspaceIdError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Invalid workspace ID.",
         ) from exc
-
-    root = get_settings().workspace_root.resolve()
-    workspace_path = (root / str(parsed_id)).resolve()
-
-    if not workspace_path.is_relative_to(root):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid workspace path.",
-        )
-
-    if not workspace_path.is_dir():
+    except WorkspaceNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Workspace not found.",
+        ) from exc
+
+
+def _timestamp(value: float) -> datetime:
+    return datetime.fromtimestamp(value, tz=UTC)
+
+
+@router.get(
+    "/{workspace_id}",
+    response_model=WorkspaceInfoResponse,
+)
+def get_workspace_endpoint(workspace_id: str) -> WorkspaceInfoResponse:
+    get_workspace_path(workspace_id)
+
+    try:
+        info = get_workspace_info(workspace_id)
+    except WorkspaceNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workspace not found.",
+        ) from exc
+    except OSError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not read workspace information.",
+        ) from exc
+
+    return WorkspaceInfoResponse(
+        workspace_id=info.workspace_id,
+        file_count=info.file_count,
+        total_size_bytes=info.total_size_bytes,
+        last_modified=_timestamp(info.last_modified),
+        expires_at=_timestamp(info.expires_at),
+    )
+
+
+@router.delete(
+    "/{workspace_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_workspace_endpoint(workspace_id: str) -> None:
+    workspace_path = get_workspace_path(workspace_id)
+
+    if run_manager.has_active_run(workspace_path.name):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Workspace has an active run. Cancel it first.",
         )
 
-    return workspace_path
+    try:
+        delete_workspace(workspace_id)
+    except WorkspaceNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Workspace not found.",
+        ) from exc
+    except OSError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Could not delete workspace.",
+        ) from exc
 
 
 @router.get(
@@ -168,11 +229,18 @@ def list_workspace_files_endpoint(
 def read_workspace_file_endpoint(
     workspace_id: str,
     path: str = Query(..., min_length=1, max_length=1024),
+    start_line: int | None = Query(None, ge=1),
+    end_line: int | None = Query(None, ge=1),
 ) -> WorkspaceFileResponse:
     workspace_path = get_workspace_path(workspace_id)
 
     try:
-        content = read_repository_file(workspace_path, path)
+        file_slice = read_repository_file_lines(
+            workspace_path,
+            path,
+            start_line=start_line,
+            end_line=end_line,
+        )
     except FileNotFoundError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -192,8 +260,12 @@ def read_workspace_file_endpoint(
     return WorkspaceFileResponse(
         workspace_id=workspace_id,
         path=path,
-        content=content,
-        size_bytes=len(content.encode("utf-8")),
+        content=file_slice.content,
+        size_bytes=len(file_slice.content.encode("utf-8")),
+        start_line=file_slice.start_line,
+        end_line=file_slice.end_line,
+        total_lines=file_slice.total_lines,
+        redactions=file_slice.redactions,
     )
 
 

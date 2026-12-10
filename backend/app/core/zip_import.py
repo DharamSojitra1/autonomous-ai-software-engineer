@@ -55,6 +55,15 @@ def validate_archive(archive: ZipFile) -> list:
         if entry.file_size < 0:
             raise ArchiveValidationError("The archive contains invalid file metadata.")
 
+        if not entry.is_dir() and entry.file_size > 0:
+            if entry.compress_size <= 0:
+                raise ArchiveValidationError("The archive contains invalid file metadata.")
+
+            if entry.file_size / entry.compress_size > settings.max_compression_ratio:
+                raise ArchiveValidationError(
+                    "The archive contains an entry with a suspicious compression ratio."
+                )
+
         total_expanded += entry.file_size
 
         if total_expanded > max_expanded:
