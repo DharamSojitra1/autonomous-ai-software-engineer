@@ -1,4 +1,5 @@
 from fastapi import APIRouter, HTTPException, status
+from fastapi.responses import Response
 
 from app.core.redaction import redact_secrets
 from app.db import database
@@ -53,6 +54,31 @@ def get_patch_diff(patch_id: str) -> PatchDiffResponse:
         diff_sha256=patch["diff_sha256"],
         diff=shown,
         redactions=redactions,
+    )
+
+
+@router.get("/patches/{patch_id}/download", response_class=Response)
+def download_patch(patch_id: str) -> Response:
+    """The raw unified diff as a .patch file for `git apply`.
+
+    Unlike the /diff view, nothing is redacted: the file must match the code
+    exactly to apply. Its SHA-256 equals the patch's diff_sha256.
+    """
+    patch = _patch_or_404(patch_id)
+    try:
+        filename, diff = patch_service.download(patch_id)
+    except PatchConflictError as exc:
+        raise _conflict(exc) from exc
+    body = diff.encode("utf-8")
+    return Response(
+        content=body,
+        media_type="text/x-diff; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Diff-SHA256": patch["diff_sha256"],
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

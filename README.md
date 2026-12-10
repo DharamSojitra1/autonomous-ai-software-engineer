@@ -16,6 +16,7 @@ The repository currently contains a FastAPI backend with:
 - Workspace info/delete endpoints, TTL cleanup, line-range reads, and secret redaction.
 - A read-only investigation agent (LangGraph + Groq) with a validated tool registry, hard limits, cancellation, evidence-checked reports, SQLite run history, an events API, and Server-Sent Events streaming.
 - Fix mode: the agent proposes a patch as structured edits; the server validates it and builds the diff without touching the workspace. Patches need hash-bound approval and a separate apply step, with an audit trail.
+- Patch download: a validated, approved or applied patch can be downloaded as a `.patch` file and applied to your own repository with `git apply` (the file's SHA-256 equals the reviewed diff hash).
 - Sandboxed before/after test runs for proposed patches (Docker: no network, read-only code copy, CPU/memory/time limits), shown in the review UI.
 - A React + TypeScript web UI at `/ui` (upload ZIP → task → live progress → report → diff review → approve/reject → apply).
 - A 10-task seeded-bug evaluation dataset in `eval/` with a verifier and an evaluation harness.

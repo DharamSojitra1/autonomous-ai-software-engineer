@@ -35,6 +35,7 @@ function fakeApi(overrides: Partial<Api> = {}): Api {
     getPatchDiff: vi.fn().mockResolvedValue({ patch_id: "p1", status: "validated", diff_sha256: HASH, diff: DIFF, redactions: 0 }),
     getAudit: vi.fn().mockResolvedValue([]),
     listPatchTests: vi.fn().mockResolvedValue([]),
+    downloadUrl: (id: string) => `/api/v1/patches/${id}/download`,
     runPatchTests: vi.fn().mockResolvedValue([]),
     decidePatch: vi.fn().mockImplementation(async (_id, decision) =>
       makePatch({ status: decision === "approve" ? "approved" : "rejected" }),
@@ -199,5 +200,35 @@ describe("PatchReview tests section", () => {
     expect(api.runPatchTests).toHaveBeenCalledWith("p1");
     expect(await screen.findByRole("alert")).toHaveTextContent("in progress");
     await waitFor(() => expect(api.listPatchTests).toHaveBeenCalledTimes(2));
+  });
+});
+
+
+describe("PatchReview download", () => {
+  it("offers the .patch file with apply instructions", async () => {
+    render(<PatchReview patch={makePatch()} api={fakeApi()} />);
+
+    const link = await screen.findByRole("link", { name: "Download .patch" });
+    expect(link).toHaveAttribute("href", "/api/v1/patches/p1/download");
+    expect(link).toHaveAttribute("download");
+    expect(screen.getByText("git apply patch-p1.patch")).toBeInTheDocument();
+    expect(screen.getByText(/not approved yet/)).toBeInTheDocument();
+  });
+
+  it("warns that the file is not redacted when the view hides secrets", async () => {
+    const api = fakeApi({
+      getPatchDiff: vi.fn().mockResolvedValue({ patch_id: "p1", status: "approved", diff_sha256: HASH, diff: DIFF, redactions: 1 }),
+    });
+    render(<PatchReview patch={makePatch({ status: "approved" })} api={api} />);
+
+    expect(await screen.findByText(/including the values hidden in this view/)).toBeInTheDocument();
+    expect(screen.queryByText(/not approved yet/)).not.toBeInTheDocument();
+  });
+
+  it("is not offered for rejected or stale patches", async () => {
+    render(<PatchReview patch={makePatch({ status: "rejected" })} api={fakeApi()} />);
+
+    await screen.findByText("return a + b");
+    expect(screen.queryByText("Download .patch")).not.toBeInTheDocument();
   });
 });

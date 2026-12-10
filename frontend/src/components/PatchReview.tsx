@@ -11,6 +11,8 @@ interface Props {
   onChange?: (patch: Patch) => void;
 }
 
+const DOWNLOADABLE = new Set<Patch["status"]>(["validated", "approved", "applied"]);
+
 const BANNERS: Record<Patch["status"], { text: string; tone: string }> = {
   validated: { text: "PROPOSED — NOT APPLIED. Review the diff before approving.", tone: "warn" },
   approved: { text: "APPROVED — NOT APPLIED YET. Applying writes these changes to the workspace.", tone: "warn" },
@@ -131,6 +133,26 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
             {diff.redactions > 0 && ` · ${diff.redactions} likely secret(s) hidden in this view`}
           </p>
         </>
+      )}
+
+      {diff && DOWNLOADABLE.has(patch.status) && (
+        <div className="download">
+          <a
+            className="button"
+            href={api.downloadUrl(patch.id)}
+            download
+            onClick={() => window.setTimeout(refreshAudit, 1000)}
+          >
+            Download .patch
+          </a>
+          <p className="muted small">
+            Apply it in your own repository, from its root folder:{" "}
+            <code className="mono">git apply patch-{patch.id.slice(0, 8)}.patch</code>. The file&apos;s SHA-256 equals
+            the diff hash above.
+            {patch.status === "validated" && " This patch is not approved yet — review it before applying."}
+            {diff.redactions > 0 && " The file contains the exact code, including the values hidden in this view."}
+          </p>
+        </div>
       )}
 
       {patch.status !== "invalid" && (

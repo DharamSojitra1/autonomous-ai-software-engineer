@@ -121,6 +121,39 @@ def decide(
     return get_patch(patch_id)
 
 
+DOWNLOADABLE_STATUSES = ("validated", "approved", "applied")
+
+
+def download(patch_id: str, actor: str = LOCAL_ACTOR) -> tuple[str, str]:
+    """Return (filename, raw diff) for a patch the user wants to apply elsewhere.
+
+    The file is the exact stored diff, so its SHA-256 equals ``diff_sha256``.
+    Invalid, rejected and stale patches are refused. Each download is audited.
+    """
+    patch = get_patch(patch_id)
+    if patch["status"] not in DOWNLOADABLE_STATUSES:
+        database.insert_patch_audit(
+            patch_id,
+            action="download",
+            result="refused",
+            actor=actor,
+            diff_sha256=patch["diff_sha256"],
+            detail=f"status {patch['status']}",
+        )
+        raise PatchConflictError(
+            f"A {patch['status']} patch cannot be downloaded; only validated, approved or applied patches can."
+        )
+    database.insert_patch_audit(
+        patch_id,
+        action="download",
+        result="downloaded",
+        actor=actor,
+        diff_sha256=patch["diff_sha256"],
+        base_fingerprint=patch["base_fingerprint"],
+    )
+    return f"patch-{patch_id[:8]}.patch", patch["diff"]
+
+
 def apply(patch_id: str, actor: str = LOCAL_ACTOR) -> dict[str, Any]:
     with _apply_lock:
         patch = get_patch(patch_id)

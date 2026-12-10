@@ -81,6 +81,12 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Open issues:** Sandbox and CI unverified until Docker runs locally or the workflow is pushed; real-model baseline re-run pending Groq quota; scoring decision on related test files.
 - **Next action:** Enable virtualization, build the image, run `pytest backend/tests/test_sandbox.py -rs`; re-run the eval baseline in both modes.
 
+### 2026-12-10 — Patch download
+- **Goal:** Let users take a reviewed fix into their real repository without GitHub access.
+- **Changes:** `GET /patches/{id}/download` returns the raw stored diff as `patch-<id>.patch` (`text/x-diff`, `X-Diff-SHA256`, `no-store`); allowed for validated/approved/applied patches, refused (409) for invalid/rejected/stale; downloads and refusals are audited. Review UI: "Download .patch" with `git apply` instructions, a not-approved warning, and a note when the view had hidden secrets.
+- **Checks run:** pytest (download behaviour, unredacted content, statuses, audit; real `git apply` on generated diffs for modify, nested new file, CRLF, no trailing newline and two hunks); Vitest 18 passed; `tsc -b` and `vite build` pass; end-to-end against a local server with the scripted model: the downloaded file's SHA-256 matched the diff hash and `git apply` applied both files cleanly to a fresh copy of the uploaded repo.
+- **Note:** With Git for Windows' default `core.autocrlf=true`, `git apply` writes CRLF line endings, matching a normal checkout on that machine.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title

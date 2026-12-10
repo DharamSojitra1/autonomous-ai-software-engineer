@@ -30,6 +30,7 @@ These controls are covered by repository tests in backend/tests/, and pass local
 - No command policy, network isolation, resource limits, log redaction, or GitHub authorization flow exists yet. Applied patches are not tested until the Phase 4 sandbox exists.
 - Approval has no user identity: anyone who can reach the API can approve and apply. Do not expose it publicly.
 - Secret redaction is pattern based; entropy-based or dedicated secret scanning is not implemented.
+- Patch download (`GET /patches/{id}/download`) returns the exact, unredacted diff, because it must match the code to apply; the review view stays redacted and the UI says so. Only validated, approved or applied patches can be downloaded, and every download (or refusal) is audited. The server never applies it outside the workspace copy: the user runs `git apply` themselves.
 - Provider-rejected tool calls (the model's raw output) are stored only in local evaluation results, secret-redacted and size-capped; the application log and run records hold only a count.
 - Docker isolation shares the host kernel. Test results come from the repository's own code and can be faked by it; they are evidence, not proof.
 

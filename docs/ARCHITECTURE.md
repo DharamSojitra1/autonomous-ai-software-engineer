@@ -27,7 +27,7 @@ FastAPI app
         - LLM wrapper (app/agent/llm.py): Groq, central config, fake for tests
         - tool registry (app/tools/registry.py): Pydantic-validated read-only tools
         - report verification (app/agent/report.py): evidence-checked findings
-  - patch routes (GET /runs/{id}/patches, /patches/{id}, /diff, /audit; POST /validate, /approval, /apply)
+  - patch routes (GET /runs/{id}/patches, /patches/{id}, /diff, /download, /audit; POST /validate, /approval, /apply)
     - patching (app/patching/patches.py): in-memory validation, unified diff, atomic apply with rollback
     - patch service: revalidation (stale detection), approval bound to diff hash + base fingerprint, audit
     - patch test service: before/after test runs in the sandbox (GET/POST /patches/{id}/tests)

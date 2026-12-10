@@ -4,7 +4,7 @@ import { api } from "./api";
 import { EventLog } from "./components/EventLog";
 import { PatchReview } from "./components/PatchReview";
 import { ReportView } from "./components/ReportView";
-import type { Patch, Run, RunEvent, RunMode } from "./types";
+import type { Patch, Run, RunEvent, RunMode, RunStatus } from "./types";
 
 const EVENT_TYPES = [
   "run_created",
@@ -28,6 +28,17 @@ const EVENT_TYPES = [
 ];
 
 const TERMINAL = new Set(["completed", "failed", "cancelled"]);
+
+/** The run status implied by a live event, so the header is current during the run. */
+export function statusAfterEvent(status: RunStatus, event: RunEvent): RunStatus {
+  if (TERMINAL.has(status)) return status;
+  if (event.type === "run_started") return "running";
+  if (event.type === "run_finished") {
+    const finished = event.data.status;
+    if (finished === "completed" || finished === "failed" || finished === "cancelled") return finished;
+  }
+  return status;
+}
 
 export default function App() {
   const [file, setFile] = useState<File | null>(null);
@@ -82,6 +93,7 @@ export default function App() {
           data: JSON.parse((message as MessageEvent).data),
         };
         setEvents((current) => [...current, event]);
+        setRun((current) => (current ? { ...current, status: statusAfterEvent(current.status, event) } : current));
       });
     }
     es.addEventListener("end", async () => {
@@ -119,9 +131,10 @@ export default function App() {
     <main>
       <h1>AI Software Engineer</h1>
       <p className="muted">
-        Investigates a task in your repository and can propose a patch for review. It never runs your code,
-        and nothing is written until you approve and apply a patch. Uploaded code is sent to the configured
-        LLM provider, so use sample or open-source repositories only.
+        Investigates a task in your repository and can propose a patch for review. Your code only ever runs
+        inside an isolated test sandbox (no network, on a copy), and nothing is written to the workspace until
+        you approve and apply a patch. Uploaded code is sent to the configured LLM provider, so use sample or
+        open-source repositories only.
       </p>
 
       <fieldset>

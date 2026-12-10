@@ -55,6 +55,7 @@ export const api = {
   listPatchTests: (patchId: string) => request<PatchTestRun[]>(`/patches/${patchId}/tests`),
   runPatchTests: (patchId: string) => request<PatchTestRun[]>(`/patches/${patchId}/tests`, { method: "POST" }),
   getAudit: (patchId: string) => request<AuditEntry[]>(`/patches/${patchId}/audit`),
+  downloadUrl: (patchId: string) => `${API}/patches/${patchId}/download`,
   streamUrl: (runId: string) => `${API}/runs/${runId}/stream`,
 };
 
