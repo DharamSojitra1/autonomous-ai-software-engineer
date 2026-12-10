@@ -4,7 +4,7 @@ import { vi } from "vitest";
 
 import { ApiError, type Api } from "../api";
 import type { Patch, PatchTestRun } from "../types";
-import { describeEvent } from "./EventLog";
+import { describeEvent, eventKind } from "./EventLog";
 import { PatchReview } from "./PatchReview";
 
 const HASH = "a".repeat(64);
@@ -123,10 +123,17 @@ describe("describeEvent", () => {
   it("summarises patch events", () => {
     expect(
       describeEvent({ type: "patch_validated", data: { ok: false, attempt: 1, errors: ["old_text was not found"] } }),
-    ).toBe("✗ Patch rejected (attempt 1): old_text was not found");
+    ).toBe("Patch rejected (attempt 1): old_text was not found");
     expect(describeEvent({ type: "tool_call", data: { name: "read_file", args: { path: "a.py" } } })).toBe(
-      '→ read_file({"path":"a.py"})',
+      'read_file({"path":"a.py"})',
     );
+  });
+
+  it("labels each line with a tag and tone, not color alone", () => {
+    expect(eventKind({ type: "tool_result", data: { ok: false } })).toMatchObject({ tone: "bad", tag: "fail" });
+    expect(eventKind({ type: "tool_result", data: { ok: true } })).toMatchObject({ tone: "ok", tag: "ok" });
+    expect(eventKind({ type: "error", data: {} })).toMatchObject({ tone: "bad", tag: "error" });
+    expect(eventKind({ type: "something_new", data: {} })).toMatchObject({ tone: "muted" });
   });
 });
 

@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { api as defaultApi, type Api } from "../api";
+import { gsap, useGSAP, whenMotionAllowed } from "../motion";
 import type { AuditEntry, Patch, PatchDiff, PatchTestRun } from "../types";
 import { DiffViewer } from "./DiffViewer";
+import { Icon, type IconName } from "./Icon";
 import { TestResults } from "./TestResults";
 
 interface Props {
@@ -13,13 +15,21 @@ interface Props {
 
 const DOWNLOADABLE = new Set<Patch["status"]>(["validated", "approved", "applied"]);
 
-const BANNERS: Record<Patch["status"], { text: string; tone: string }> = {
-  validated: { text: "PROPOSED — NOT APPLIED. Review the diff before approving.", tone: "warn" },
-  approved: { text: "APPROVED — NOT APPLIED YET. Applying writes these changes to the workspace.", tone: "warn" },
-  applied: { text: "APPLIED to the workspace files.", tone: "ok" },
-  rejected: { text: "REJECTED — this patch will not be applied.", tone: "muted" },
-  stale: { text: "STALE — the files changed since this patch was proposed. It cannot be applied.", tone: "bad" },
-  invalid: { text: "INVALID — the agent did not produce a patch that passed validation.", tone: "bad" },
+const BANNERS: Record<Patch["status"], { text: string; tone: string; icon: IconName }> = {
+  validated: { text: "PROPOSED — NOT APPLIED. Review the diff before approving.", tone: "warn", icon: "alert" },
+  approved: {
+    text: "APPROVED — NOT APPLIED YET. Applying writes these changes to the workspace.",
+    tone: "warn",
+    icon: "alert",
+  },
+  applied: { text: "APPLIED to the workspace files.", tone: "ok", icon: "check" },
+  rejected: { text: "REJECTED — this patch will not be applied.", tone: "muted", icon: "x" },
+  stale: {
+    text: "STALE — the files changed since this patch was proposed. It cannot be applied.",
+    tone: "bad",
+    icon: "alert",
+  },
+  invalid: { text: "INVALID — the agent did not produce a patch that passed validation.", tone: "bad", icon: "x" },
 };
 
 export function PatchReview({ patch: initial, api = defaultApi, onChange }: Props) {
@@ -31,6 +41,16 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
   const [error, setError] = useState<string | null>(null);
   const [tests, setTests] = useState<PatchTestRun[]>([]);
   const [testing, setTesting] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+
+  // Each status change (approve, apply, stale…) re-announces the banner with a small scale-in.
+  useGSAP(
+    () =>
+      whenMotionAllowed(() => {
+        gsap.from(".banner", { scale: 0.98, autoAlpha: 0, duration: 0.3, clearProps: "opacity,visibility,transform" });
+      }),
+    { dependencies: [patch.status], scope: root, revertOnUpdate: true },
+  );
 
   const refreshAudit = useCallback(() => {
     api.getAudit(initial.id).then(setAudit).catch(() => setAudit([]));
@@ -88,23 +108,28 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
   const reviewedHash = diff?.diff_sha256 ?? null;
 
   return (
-    <div className="patch" data-testid="patch-review">
+    <div className="patch" data-testid="patch-review" ref={root}>
       <div className={`banner banner-${banner.tone}`} role="status">
-        {banner.text}
+        <Icon name={banner.icon} size={18} />
+        <span>{banner.text}</span>
       </div>
-      <p>{patch.summary}</p>
+      <p className="patch-summary">{patch.summary}</p>
 
       {patch.validation.errors.length > 0 && (
         <ul className="errors" aria-label="Validation errors">
           {patch.validation.errors.map((e) => (
-            <li key={e}>{e}</li>
+            <li key={e}>
+              <Icon name="x" size={14} /> {e}
+            </li>
           ))}
         </ul>
       )}
       {patch.validation.warnings.length > 0 && (
         <ul className="warnings" aria-label="Warnings">
           {patch.validation.warnings.map((w) => (
-            <li key={w}>⚠ {w}</li>
+            <li key={w}>
+              <Icon name="alert" size={14} /> {w}
+            </li>
           ))}
         </ul>
       )}
@@ -128,7 +153,7 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
       {diff && (
         <>
           <DiffViewer diff={diff.diff} />
-          <p className="muted small">
+          <p className="hint">
             diff sha256 <span className="mono">{diff.diff_sha256.slice(0, 16)}…</span>
             {diff.redactions > 0 && ` · ${diff.redactions} likely secret(s) hidden in this view`}
           </p>
@@ -138,14 +163,15 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
       {diff && DOWNLOADABLE.has(patch.status) && (
         <div className="download">
           <a
-            className="button"
+            className="btn"
             href={api.downloadUrl(patch.id)}
             download
             onClick={() => window.setTimeout(refreshAudit, 1000)}
           >
+            <Icon name="download" size={14} />
             Download .patch
           </a>
-          <p className="muted small">
+          <p className="hint">
             Apply it in your own repository, from its root folder:{" "}
             <code className="mono">git apply patch-{patch.id.slice(0, 8)}.patch</code>. The file&apos;s SHA-256 equals
             the diff hash above.
@@ -157,10 +183,12 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
 
       {patch.status !== "invalid" && (
         <section className="tests-section">
-          <h3>Tests</h3>
+          <h3 className="subhead">
+            <Icon name="flask" size={15} /> Tests
+          </h3>
           <TestResults runs={tests} diffSha256={patch.diff_sha256} />
           {(patch.status === "validated" || patch.status === "approved") && (
-            <button disabled={testing || busy} onClick={runTests}>
+            <button className="btn" disabled={testing || busy} onClick={runTests}>
               {testing ? "Running tests…" : "Run tests in sandbox"}
             </button>
           )}
@@ -174,42 +202,46 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
       )}
 
       {patch.status === "validated" && (
-        <div className="actions">
+        <div className="decision">
           <textarea
             aria-label="Review comment"
             placeholder="Optional review comment"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
           />
-          <button
-            disabled={busy || !reviewedHash}
-            onClick={() => act(() => api.decidePatch(patch.id, "approve", reviewedHash!, comment))}
-          >
-            Approve this diff
-          </button>
-          <button
-            disabled={busy || !reviewedHash}
-            onClick={() => act(() => api.decidePatch(patch.id, "reject", reviewedHash!, comment))}
-          >
-            Reject
-          </button>
-          <button disabled={busy} onClick={() => act(() => api.revalidatePatch(patch.id))}>
-            Re-check against workspace
-          </button>
+          <div className="actions">
+            <button
+              className="btn btn-primary"
+              disabled={busy || !reviewedHash}
+              onClick={() => act(() => api.decidePatch(patch.id, "approve", reviewedHash!, comment))}
+            >
+              Approve this diff
+            </button>
+            <button
+              className="btn btn-danger"
+              disabled={busy || !reviewedHash}
+              onClick={() => act(() => api.decidePatch(patch.id, "reject", reviewedHash!, comment))}
+            >
+              Reject
+            </button>
+            <button className="btn btn-ghost" disabled={busy} onClick={() => act(() => api.revalidatePatch(patch.id))}>
+              Re-check against workspace
+            </button>
+          </div>
         </div>
       )}
 
       {patch.status === "approved" && (
-        <div className="actions">
-          <button className="primary" disabled={busy} onClick={() => act(() => api.applyPatch(patch.id))}>
+        <div className="actions apply-row">
+          <button className="btn btn-primary" disabled={busy} onClick={() => act(() => api.applyPatch(patch.id))}>
             Apply to workspace
           </button>
-          <span className="muted small">Writes the files shown above to the uploaded workspace copy.</span>
+          <span className="hint">Writes the files shown above to the uploaded workspace copy.</span>
         </div>
       )}
 
       {audit.length > 0 && (
-        <details>
+        <details className="audit-box">
           <summary>Audit trail ({audit.length})</summary>
           <ul className="audit">
             {audit.map((a) => (

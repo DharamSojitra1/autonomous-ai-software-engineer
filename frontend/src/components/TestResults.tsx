@@ -79,7 +79,7 @@ export function TestResults({ runs, diffSha256 }: Props) {
     <div className="tests" aria-label="Test results">
       <Phase title="Before the patch" run={latest("before")} />
       <Phase title="With the patch" run={latest("after")} />
-      <p className="muted small">
+      <p className="hint">
         Tests run in an isolated container on a copy of the code. The results come from the repository's own
         test code, so treat them as evidence, not proof.
       </p>

@@ -21,7 +21,8 @@
 | Testing | pytest; Ruff configured in project metadata | Verify behavior and future patches | Implemented; tests and lint pass locally (2026-12-09) |
 | Execution isolation | Container or dedicated sandbox | Safely run untrusted repository code | Must be designed before execution features |
 | Frontend | React 19 + TypeScript + Vite, Vitest + Testing Library | Upload, live progress, report and patch review UI | Implemented (DEC-013); built app served at `/ui` |
-| Styling | Plain CSS | UI styling | Implemented; Tailwind not adopted for now |
+| Styling | Plain CSS with semantic design tokens (dark default + light) | UI styling, see `docs/UI_DESIGN.md` | Implemented; Tailwind not adopted for now |
+| Motion | GSAP 3 + `@gsap/react` (`useGSAP`) | Entrance and state-change animation, disabled under reduced motion | Implemented (DEC-015) |
 | Database | SQLite via standard-library `sqlite3` | Run and event history | Implemented default (DEC-008) |
 | Observability | Structured logs; tracing tool to be selected | Debugging, latency, token/cost visibility | Not implemented |
 | Local development | Docker Compose where useful | Reproducible services | Proposed |

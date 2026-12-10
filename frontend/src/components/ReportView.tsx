@@ -1,48 +1,93 @@
 import type { Run } from "../types";
+import { Icon } from "./Icon";
 
 export function ReportView({ run }: { run: Run }) {
   const report = run.report;
   if (!report) {
-    return <p className={run.error ? "error" : "muted"}>{run.error ? `No report: ${run.error}` : "No report."}</p>;
+    return (
+      <p className={run.error ? "error" : "muted"} role={run.error ? "alert" : undefined}>
+        {run.error ? `No report: ${run.error}` : "No report."}
+      </p>
+    );
   }
   const stats = run.stats;
   return (
     <div className="report">
-      <p>{report.summary}</p>
-      {report.findings.map((f, i) => (
-        <div className="finding" key={i}>
+      <p className="report-summary">{report.summary}</p>
+
+      {stats && (
+        <dl className="stats">
           <div>
-            <span className={`badge badge-${f.status}`}>{f.status}</span> <strong>{f.title}</strong>
+            <dt>Iterations</dt>
+            <dd>{stats.iterations ?? 0}</dd>
+          </div>
+          <div>
+            <dt>Tool calls</dt>
+            <dd>{stats.tool_calls ?? 0}</dd>
+          </div>
+          <div>
+            <dt>Tokens</dt>
+            <dd>{((stats.input_tokens ?? 0) + (stats.output_tokens ?? 0)).toLocaleString()}</dd>
+          </div>
+          <div>
+            <dt>Duration</dt>
+            <dd>{stats.duration_seconds ?? 0}s</dd>
+          </div>
+        </dl>
+      )}
+
+      {report.findings.length > 0 && <h3 className="subhead">Findings</h3>}
+      {report.findings.map((f, i) => (
+        <article className={`finding finding-${f.status}`} key={i}>
+          <div className="finding-title">
+            <span className={`badge badge-${f.status}`}>
+              <Icon name={f.status === "verified" ? "check" : "info"} size={12} />
+              {f.status}
+            </span>
+            <strong>{f.title}</strong>
           </div>
           {f.path && (
-            <div className="mono muted">
+            <div className="mono path">
               {f.path}
               {f.start_line ? `:${f.start_line}${f.end_line ? `-${f.end_line}` : ""}` : ""}
             </div>
           )}
           <p>{f.explanation}</p>
-        </div>
+        </article>
       ))}
+
       {report.relevant_files.length > 0 && (
-        <p className="mono small">Relevant files: {report.relevant_files.join(", ")}</p>
+        <>
+          <h3 className="subhead">Relevant files</h3>
+          <ul className="file-chips">
+            {report.relevant_files.map((p) => (
+              <li key={p} className="mono">
+                {p}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
+
       {report.suggested_next_steps.length > 0 && (
-        <ul>
-          {report.suggested_next_steps.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
+        <>
+          <h3 className="subhead">Suggested next steps</h3>
+          <ul className="next-steps">
+            {report.suggested_next_steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+        </>
       )}
-      {report.verification_notes.map((n) => (
-        <p className="muted small" key={n}>
-          Check: {n}
-        </p>
-      ))}
-      {stats && (
-        <p className="muted small">
-          {stats.iterations ?? 0} iterations · {stats.tool_calls ?? 0} tool calls ·{" "}
-          {(stats.input_tokens ?? 0) + (stats.output_tokens ?? 0)} tokens · {stats.duration_seconds ?? 0}s
-        </p>
+
+      {report.verification_notes.length > 0 && (
+        <div className="notes">
+          {report.verification_notes.map((n) => (
+            <p className="hint" key={n}>
+              <Icon name="info" size={13} /> Check: {n}
+            </p>
+          ))}
+        </div>
       )}
     </div>
   );

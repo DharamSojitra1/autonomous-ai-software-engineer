@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { api } from "./api";
 import { EventLog } from "./components/EventLog";
+import { Icon, type IconName } from "./components/Icon";
 import { PatchReview } from "./components/PatchReview";
 import { ReportView } from "./components/ReportView";
+import { gsap, useGSAP, whenMotionAllowed } from "./motion";
 import type { Patch, Run, RunEvent, RunMode, RunStatus } from "./types";
 
 const EVENT_TYPES = [
@@ -52,6 +54,24 @@ export default function App() {
   const [history, setHistory] = useState<Run[]>([]);
   const [startError, setStartError] = useState<string | null>(null);
   const source = useRef<EventSource | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+
+  // First paint: top bar, sidebar and the initial cards rise in, staggered.
+  useGSAP(
+    () => {
+      const revert = whenMotionAllowed(() => {
+        gsap
+          .timeline({ defaults: { duration: 0.45, clearProps: "opacity,visibility,transform" } })
+          .from(".topbar", { y: -8, autoAlpha: 0 })
+          .from(".sidebar", { x: -12, autoAlpha: 0 }, "<0.05")
+          .from(".content > *", { y: 12, autoAlpha: 0, stagger: 0.06 }, "<0.05");
+      }, root.current);
+      setReady(true);
+      return revert;
+    },
+    { scope: root },
+  );
 
   const refreshHistory = useCallback((id: string) => {
     api.listRuns(id).then(setHistory).catch(() => setHistory([]));
@@ -126,101 +146,276 @@ export default function App() {
   }
 
   const running = run !== null && !TERMINAL.has(run.status);
+  const finished = run !== null && TERMINAL.has(run.status);
+
+  const stages: StageInfo[] = [
+    { id: "repo", title: "Repository", icon: "upload", state: workspaceId ? "done" : "current" },
+    { id: "task", title: "Task", icon: "task", state: !workspaceId ? "locked" : run ? "done" : "current" },
+    { id: "progress", title: "Progress", icon: "activity", state: !run ? "locked" : finished ? "done" : "current" },
+    { id: "report", title: "Report", icon: "report", state: !finished ? "locked" : run?.mode === "fix" ? "done" : "current" },
+  ];
+  if (run?.mode !== "investigate") {
+    const patchState: StageState = !finished || run?.mode !== "fix" ? "locked" : "current";
+    stages.push({ id: "patch", title: "Patch review", icon: "diff", state: patchState });
+  }
 
   return (
-    <main>
-      <h1>AI Software Engineer</h1>
-      <p className="muted">
-        Investigates a task in your repository and can propose a patch for review. Your code only ever runs
-        inside an isolated test sandbox (no network, on a copy), and nothing is written to the workspace until
-        you approve and apply a patch. Uploaded code is sent to the configured LLM provider, so use sample or
-        open-source repositories only.
-      </p>
-
-      <fieldset>
-        <legend>1. Repository</legend>
-        <input type="file" accept=".zip" aria-label="Repository ZIP" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-        <button onClick={upload} disabled={!file}>
-          Upload ZIP
-        </button>
-        {workspaceId && <span className="mono muted small">workspace {workspaceId}</span>}
-        {uploadError && <p className="error">{uploadError}</p>}
-      </fieldset>
-
-      <fieldset disabled={!workspaceId}>
-        <legend>2. Task</legend>
-        <textarea
-          aria-label="Task"
-          placeholder="Describe the bug, e.g. 'Users cannot log in when their email has uppercase letters.'"
-          value={task}
-          onChange={(e) => setTask(e.target.value)}
-        />
-        <label className="inline">
-          <input type="checkbox" checked={mode === "fix"} onChange={(e) => setMode(e.target.checked ? "fix" : "investigate")} />
-          Also propose a fix (patch for review)
-        </label>
-        <div>
-          <button className="primary" onClick={start} disabled={running || !task.trim()}>
-            Start
-          </button>
-          <button onClick={() => run && api.cancelRun(run.id)} disabled={!running}>
-            Cancel
-          </button>
-          {run && (
-            <span className="muted small">
-              run {run.id.slice(0, 8)} · {run.mode} · {run.status}
+    <div className="app" ref={root}>
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark">
+            <Icon name="logo" size={18} />
+          </span>
+          <div>
+            <div className="brand-name">AI Software Engineer</div>
+            <div className="brand-sub">Investigate · Propose · Review · Verify</div>
+          </div>
+        </div>
+        <div className="topbar-meta">
+          {workspaceId && (
+            <span className="chip mono" title={`workspace ${workspaceId}`}>
+              <Icon name="lock" size={13} /> workspace {workspaceId.slice(0, 8)}
             </span>
           )}
+          {run && <StatusPill status={run.status} />}
         </div>
-        {startError && <p className="error">{startError}</p>}
-      </fieldset>
+      </header>
 
-      {run && (
-        <>
-          <fieldset>
-            <legend>3. Progress</legend>
-            <EventLog events={events} />
-          </fieldset>
-
-          <fieldset>
-            <legend>4. Report</legend>
-            {TERMINAL.has(run.status) ? <ReportView run={run} /> : <p className="muted">Working…</p>}
-          </fieldset>
-
-          {run.mode === "fix" && TERMINAL.has(run.status) && (
-            <fieldset>
-              <legend>5. Proposed patch</legend>
-              {patches.length === 0 ? (
-                <p className="muted">No patch was produced.</p>
-              ) : (
-                patches.map((p) => (
-                  <PatchReview
-                    key={p.id}
-                    patch={p}
-                    onChange={(updated) => setPatches((all) => all.map((x) => (x.id === updated.id ? updated : x)))}
-                  />
-                ))
-              )}
-            </fieldset>
-          )}
-        </>
-      )}
-
-      {history.length > 0 && (
-        <fieldset>
-          <legend>Run history</legend>
-          <ul className="history">
-            {history.map((h) => (
-              <li key={h.id}>
-                <button className="link" onClick={() => openPastRun(h.id)}>
-                  {h.created_at.replace("T", " ").slice(0, 19)} · {h.mode} · {h.status}
-                  {h.stats?.patch_status ? ` · patch ${h.stats.patch_status}` : ""} — {h.task.slice(0, 80)}
-                </button>
+      <div className="shell">
+        <nav className="sidebar" aria-label="Workflow">
+          <p className="sidebar-label">Workflow</p>
+          <ol className="stepper">
+            {stages.map((s, i) => (
+              <li key={s.id} className={`step step-${s.state}`}>
+                <a href={`#stage-${s.id}`} aria-current={s.state === "current" ? "step" : undefined}>
+                  <span className="step-num" aria-hidden="true">
+                    {s.state === "done" ? <Icon name="check" size={13} /> : i + 1}
+                  </span>
+                  <span className="step-title">{s.title}</span>
+                  <span className="sr-only">
+                    {s.state === "done" ? " (done)" : s.state === "locked" ? " (not available yet)" : " (current)"}
+                  </span>
+                </a>
               </li>
             ))}
-          </ul>
-        </fieldset>
-      )}
-    </main>
+          </ol>
+
+          <div className="safety-note">
+            <Icon name="shield" size={15} />
+            <p>
+              Code runs only in an isolated sandbox. Nothing is written until you approve and apply a patch.
+            </p>
+          </div>
+
+          {history.length > 0 && (
+            <>
+              <p className="sidebar-label">
+                <Icon name="history" size={13} /> Run history
+              </p>
+              <ul className="history">
+                {history.map((h) => (
+                  <li key={h.id}>
+                    <button
+                      className={`history-item${run?.id === h.id ? " is-active" : ""}`}
+                      onClick={() => openPastRun(h.id)}
+                    >
+                      <span className={`dot dot-${STATUS_TONE[h.status]}`} aria-hidden="true" />
+                      <span className="history-text">
+                        <span className="history-task">{h.task.slice(0, 80)}</span>
+                        <span className="history-meta mono">
+                          {h.created_at.replace("T", " ").slice(5, 16)} · {h.mode} · {h.status}
+                          {h.stats?.patch_status ? ` · patch ${h.stats.patch_status}` : ""}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </nav>
+
+        <main id="content" className="content" tabIndex={-1}>
+          <p className="intro">
+            Upload a repository, describe a bug, and the agent investigates it and can propose a patch for your
+            review. Uploaded code is sent to the configured LLM provider, so use sample or open-source
+            repositories only.
+          </p>
+
+          <StageCard info={stages[0]} index={1} animateOnMount={ready}>
+            <div className="upload-row">
+              <label className="file-drop">
+                <Icon name="upload" size={18} />
+                <span className="file-drop-text">{file ? file.name : "Choose a repository .zip"}</span>
+                <input
+                  type="file"
+                  accept=".zip"
+                  aria-label="Repository ZIP"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              <button className={workspaceId ? "btn" : "btn btn-primary"} onClick={upload} disabled={!file}>
+                Upload ZIP
+              </button>
+            </div>
+            {workspaceId && (
+              <p className="hint ok-text">
+                <Icon name="check" size={14} /> Uploaded as workspace <span className="mono">{workspaceId}</span>
+              </p>
+            )}
+            {uploadError && (
+              <p className="error" role="alert">
+                {uploadError}
+              </p>
+            )}
+          </StageCard>
+
+          <StageCard info={stages[1]} index={2} animateOnMount={ready}>
+            <fieldset className="plain" disabled={!workspaceId}>
+              <label className="field-label" htmlFor="task-input">
+                What should the agent look into?
+              </label>
+              <textarea
+                id="task-input"
+                placeholder="Describe the bug, e.g. 'Users cannot log in when their email has uppercase letters.'"
+                value={task}
+                onChange={(e) => setTask(e.target.value)}
+              />
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={mode === "fix"}
+                  onChange={(e) => setMode(e.target.checked ? "fix" : "investigate")}
+                />
+                <span>Also propose a fix (patch for review)</span>
+              </label>
+              <div className="actions">
+                <button className="btn btn-primary" onClick={start} disabled={running || !task.trim()}>
+                  <Icon name="play" size={14} /> Start
+                </button>
+                <button className="btn" onClick={() => run && api.cancelRun(run.id)} disabled={!running}>
+                  <Icon name="stop" size={14} /> Cancel
+                </button>
+                {run && (
+                  <span className="hint mono">
+                    run {run.id.slice(0, 8)} · {run.mode} · {run.status}
+                  </span>
+                )}
+              </div>
+              {startError && (
+                <p className="error" role="alert">
+                  {startError}
+                </p>
+              )}
+            </fieldset>
+          </StageCard>
+
+          {run && (
+            <>
+              <StageCard info={stages[2]} index={3} animateOnMount={ready}>
+                <EventLog events={events} />
+              </StageCard>
+
+              <StageCard info={stages[3]} index={4} animateOnMount={ready}>
+                {finished ? (
+                  <ReportView run={run} />
+                ) : (
+                  <div className="working">
+                    <span className="spinner" aria-hidden="true" /> Working…
+                  </div>
+                )}
+              </StageCard>
+
+              {run.mode === "fix" && finished && (
+                <StageCard info={stages[4]} index={5} animateOnMount={ready}>
+                  {patches.length === 0 ? (
+                    <p className="muted">No patch was produced.</p>
+                  ) : (
+                    patches.map((p) => (
+                      <PatchReview
+                        key={p.id}
+                        patch={p}
+                        onChange={(updated) => setPatches((all) => all.map((x) => (x.id === updated.id ? updated : x)))}
+                      />
+                    ))
+                  )}
+                </StageCard>
+              )}
+            </>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
+
+type StageState = "done" | "current" | "locked";
+
+interface StageInfo {
+  id: string;
+  title: string;
+  icon: IconName;
+  state: StageState;
+}
+
+const STATUS_TONE: Record<RunStatus, string> = {
+  queued: "muted",
+  running: "accent",
+  completed: "ok",
+  failed: "bad",
+  cancelled: "muted",
+};
+
+function StatusPill({ status }: { status: RunStatus }) {
+  return (
+    <span className={`pill pill-${STATUS_TONE[status]}`}>
+      <span className={`dot dot-${STATUS_TONE[status]}${status === "running" ? " dot-pulse" : ""}`} aria-hidden="true" />
+      {status}
+    </span>
+  );
+}
+
+function StageCard({
+  info,
+  index,
+  animateOnMount,
+  children,
+}: {
+  info: StageInfo;
+  index: number;
+  animateOnMount: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  // Cards that appear after the first paint (progress, report, patch) rise into place.
+  useGSAP(
+    () => {
+      if (!animateOnMount) return;
+      return whenMotionAllowed(() => {
+        gsap.from(ref.current, { y: 16, autoAlpha: 0, duration: 0.4, clearProps: "opacity,visibility,transform" });
+      });
+    },
+    { scope: ref },
+  );
+  return (
+    <section
+      ref={ref}
+      id={`stage-${info.id}`}
+      className={`stage stage-${info.state}`}
+      aria-labelledby={`stage-${info.id}-title`}
+    >
+      <header className="stage-header">
+        <span className="stage-num" aria-hidden="true">
+          {info.state === "done" ? <Icon name="check" size={14} /> : index}
+        </span>
+        <Icon name={info.icon} size={17} className="stage-icon" />
+        <h2 id={`stage-${info.id}-title`}>{info.title}</h2>
+        {info.state === "locked" && <span className="stage-hint">Waiting for the previous step</span>}
+      </header>
+      <div className="stage-body">{children}</div>
+    </section>
   );
 }

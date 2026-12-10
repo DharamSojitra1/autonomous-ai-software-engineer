@@ -87,6 +87,12 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Checks run:** pytest (download behaviour, unredacted content, statuses, audit; real `git apply` on generated diffs for modify, nested new file, CRLF, no trailing newline and two hunks); Vitest 18 passed; `tsc -b` and `vite build` pass; end-to-end against a local server with the scripted model: the downloaded file's SHA-256 matched the diff hash and `git apply` applied both files cleanly to a fresh copy of the uploaded repo.
 - **Note:** With Git for Windows' default `core.autocrlf=true`, `git apply` writes CRLF line endings, matching a normal checkout on that machine.
 
+### 2026-12-10 — UI redesign (design system + GSAP motion)
+- **Goal:** High-level UI design for the project and its implementation, using the UI/UX Pro Max and GSAP skills as references.
+- **Changes:** New `docs/UI_DESIGN.md` (brief, palette, typography, layout, components, motion, accessibility checklist). Frontend restyled as a review console: top bar with live status pill, sidebar workflow stepper and run history, numbered stage cards, terminal-style agent log with tagged lines, findings cards and stats, restyled patch banner/diff/tests/actions. New `src/motion.ts` (GSAP + reduced-motion guard) and `src/components/Icon.tsx`. Dependencies `gsap`, `@gsap/react` (DEC-015). Event log text no longer starts with ✓/✗/→ (icons and tags show that instead); test updated and an `eventKind` test added. `.claude/launch.json` added for the Vite dev server preview.
+- **Checks run:** `tsc -b`, Vitest 23 passed, `vite build` passes. Checked in the browser against a mocked API (upload → run → report → patch → approve): desktop dark and light, 375px mobile (no horizontal scroll). Not checked against the real backend or a screen reader.
+- **Next action:** Developer review of the design; optional follow-ups in `docs/UI_DESIGN.md` §8 (command palette, syntax highlighting, deep links).
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title
