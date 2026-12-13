@@ -35,7 +35,9 @@ def run_patch_tests(
     if patch is None:
         raise LookupError(patch_id)
     if patch["status"] not in TESTABLE_STATUSES:
-        raise PatchTestError(f"Tests can only be run for a validated or approved patch (status: {patch['status']}).")
+        raise PatchTestError(
+            f"Tests can only be run for a validated or approved patch (status: {patch['status']})."
+        )
     if not _test_lock.acquire(blocking=False):
         raise PatchTestError("Another sandbox test run is in progress. Try again when it finishes.")
     try:
@@ -44,10 +46,14 @@ def run_patch_tests(
         except (WorkspaceNotFoundError, FileNotFoundError) as exc:
             raise PatchTestError("The workspace no longer exists.") from exc
 
-        submission = PatchSubmission.model_validate({"summary": patch["summary"], "edits": patch["edits"]})
+        submission = PatchSubmission.model_validate(
+            {"summary": patch["summary"], "edits": patch["edits"]}
+        )
         validation = validate_patch(workspace, submission)
         if not validation.ok or validation.diff_sha256 != patch["diff_sha256"]:
-            raise PatchTestError("The workspace changed since this patch was proposed; re-check it first.")
+            raise PatchTestError(
+                "The workspace changed since this patch was proposed; re-check it first."
+            )
 
         if emit:
             emit("tests_started", {"patch_id": patch_id})

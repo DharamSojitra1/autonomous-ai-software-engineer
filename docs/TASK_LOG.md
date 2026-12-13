@@ -149,6 +149,13 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Not done:** never run against the real GitHub API (do it first on a throwaway repo with a throwaway token); no fork PRs; one commit per file; text files under 1 MB only.
 - **Next action:** Real-GitHub smoke test with a throwaway repo, real-model baselines when Groq quota allows, push to run CI.
 
+### 2026-12-13 — CI confirmed, diagrams rendered, formatting, mobile and accessibility checks
+- **Goal:** Finish the remaining items that need no real model.
+- **Changes:** `ruff format` applied to `backend/`, `eval/` (outside the fixtures) and `docker/` (45 files, layout only). `pyproject.toml`: `force-exclude = true` and a format exclude for `eval/repos/**`, because the seeded-bug fixtures' line numbers are part of the answer keys in `eval/tasks.json`. CI lint step now also runs `ruff format --check`. UI: sub-headings in the patch review, report and pull-request panels changed from `h3` to `h2` so the heading order no longer skips a level (same styling).
+- **Checks run:** GitHub Actions: runs 5–8 passed both jobs; run 8's Tests step took about 6.4 min, consistent with the real-Docker sandbox tests running (logs need sign-in, so the skip list was not read). All six diagrams in `docs/DIAGRAMS.md` render on GitHub. Locally after formatting: `ruff check` and `ruff format --check` pass; `eval/verify_dataset.py` 0 problems; pytest 331 passed, 4 skipped (symlink, Windows), Docker tests included; `tsc -b`, Vitest 45 passed, `vite build`. Browser at 375×812 against the real backend (scripted model, real Docker): upload, fix run, phase tracker, diff, before/after tests (failed → passed), approve, apply, audit trail; no horizontal scroll, no console errors. Automated accessibility pass: every button, link and field has a name, tabs follow the ARIA pattern with arrow keys and roving focus, `lang` set, skip link present, focus outline defined, reduced-motion respected.
+- **Not done:** real screen-reader test; demo video; Phase 5 real-GitHub smoke test (needs a throwaway repo and token from the developer); real-model baselines (Groq).
+- **Next action:** Developer commits; throwaway-repo GitHub test; real-model baselines when quota allows.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title

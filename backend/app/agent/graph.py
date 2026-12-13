@@ -349,7 +349,8 @@ def build_graph(deps: AgentDeps):
             submission = PatchSubmission.model_validate(raw)
         except ValidationError as exc:
             errors = [
-                f"{'.'.join(str(p) for p in e['loc']) or 'patch'}: {e['msg']}" for e in exc.errors()[:5]
+                f"{'.'.join(str(p) for p in e['loc']) or 'patch'}: {e['msg']}"
+                for e in exc.errors()[:5]
             ]
             submission = None
             validation = None
@@ -405,10 +406,14 @@ def build_graph(deps: AgentDeps):
                 "stop_reason": "no valid patch after the maximum number of attempts",
             }
 
-        feedback = "Error: the patch was rejected and NOT recorded. Fix these problems and call " \
+        feedback = (
+            "Error: the patch was rejected and NOT recorded. Fix these problems and call "
             "submit_patch again:\n- " + "\n- ".join(errors)
+        )
         replies = [
-            ToolMessage(feedback if c["name"] == PATCH_TOOL_NAME else "Not executed.", tool_call_id=c["id"])
+            ToolMessage(
+                feedback if c["name"] == PATCH_TOOL_NAME else "Not executed.", tool_call_id=c["id"]
+            )
             for c in calls
         ]
         return {"messages": replies, "patch_attempts": attempts}
@@ -485,7 +490,9 @@ def build_graph(deps: AgentDeps):
     graph.add_conditional_edges("summarize", after_summarize, ["finalize", END])
     graph.add_conditional_edges("finalize", after_finalize, ["summarize", "propose_agent", END])
     graph.add_conditional_edges(
-        "propose_agent", after_propose_agent, ["validate_patch", "tools", "propose_agent", "cancelled", END]
+        "propose_agent",
+        after_propose_agent,
+        ["validate_patch", "tools", "propose_agent", "cancelled", END],
     )
     graph.add_conditional_edges("validate_patch", after_validate, ["propose_agent", END])
     graph.add_edge("cancelled", END)
@@ -495,7 +502,10 @@ def build_graph(deps: AgentDeps):
 def _safe_args(args: Any) -> dict[str, Any]:
     if not isinstance(args, dict):
         return {"_invalid": str(type(args).__name__)}
-    return {str(k)[:50]: (str(v)[:200] if not isinstance(v, int | bool) else v) for k, v in list(args.items())[:10]}
+    return {
+        str(k)[:50]: (str(v)[:200] if not isinstance(v, int | bool) else v)
+        for k, v in list(args.items())[:10]
+    }
 
 
 def run_investigation(

@@ -83,7 +83,10 @@ def _list_files(workspace: Path, args: ListFilesArgs) -> ToolResult:
     if args.prefix:
         files = [path for path in files if path.startswith(args.prefix)]
     shown = files[: args.max_results]
-    lines = [f"{len(files)} file(s)" + (f" (showing first {len(shown)})" if len(shown) < len(files) else "")]
+    lines = [
+        f"{len(files)} file(s)"
+        + (f" (showing first {len(shown)})" if len(shown) < len(files) else "")
+    ]
     lines.extend(shown)
     return ToolResult(True, "\n".join(lines), truncated=len(shown) < len(files))
 

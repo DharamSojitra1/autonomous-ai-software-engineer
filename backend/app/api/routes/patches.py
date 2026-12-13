@@ -26,7 +26,9 @@ def _patch_or_404(patch_id: str) -> dict:
     try:
         return patch_service.get_patch(patch_id)
     except PatchNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patch not found.") from exc
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Patch not found."
+        ) from exc
 
 
 def _conflict(exc: PatchConflictError) -> HTTPException:
@@ -124,7 +126,9 @@ def get_patch_audit(patch_id: str) -> list[PatchAuditEntry]:
 @router.get("/patches/{patch_id}/tests", response_model=list[PatchTestRunOut])
 def list_patch_tests(patch_id: str) -> list[PatchTestRunOut]:
     _patch_or_404(patch_id)
-    return [PatchTestRunOut.model_validate(r) for r in patch_test_service.list_patch_tests(patch_id)]
+    return [
+        PatchTestRunOut.model_validate(r) for r in patch_test_service.list_patch_tests(patch_id)
+    ]
 
 
 @router.post("/patches/{patch_id}/tests", response_model=list[PatchTestRunOut])

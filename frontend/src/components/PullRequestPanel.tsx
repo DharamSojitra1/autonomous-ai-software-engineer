@@ -93,9 +93,9 @@ export function PullRequestPanel({ patchId, diffSha256, api, onCreated }: Props)
 
   return (
     <section className="side-card pr-panel" aria-label="GitHub pull request">
-      <h3 className="subhead">
+      <h2 className="subhead">
         <Icon name="diff" size={15} /> Pull request
-      </h3>
+      </h2>
 
       {created.length > 0 && (
         <ul className="pr-created" aria-label="Created pull requests">

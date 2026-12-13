@@ -117,7 +117,9 @@ def test_formatter_redacts_exception_text():
     except RuntimeError:
         import sys
 
-        record = logging.LogRecord("app.test", logging.ERROR, __file__, 1, "failed", None, sys.exc_info())
+        record = logging.LogRecord(
+            "app.test", logging.ERROR, __file__, 1, "failed", None, sys.exc_info()
+        )
 
     assert secret not in JsonFormatter().format(record)
 

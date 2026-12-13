@@ -70,9 +70,7 @@ def redact_secrets(text: str) -> tuple[str, int]:
 
     redacted_text, n = _ASSIGNMENT_PATTERN.subn(_replace_assignment, text)
     # Do not count values that a token pattern already redacted.
-    already = sum(
-        1 for m in _ASSIGNMENT_PATTERN.finditer(text) if m.group("value") == REDACTED
-    )
+    already = sum(1 for m in _ASSIGNMENT_PATTERN.finditer(text) if m.group("value") == REDACTED)
     count += n - already
 
     return redacted_text, count

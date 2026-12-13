@@ -186,7 +186,9 @@ class RunManager:
             )
             database.insert_event(run_id, "run_finished", {"status": status})
         except Exception as exc:  # noqa: BLE001 - never leave a run stuck in "running"
-            database.update_run(run_id, status="failed", error=f"Internal error: {type(exc).__name__}")
+            database.update_run(
+                run_id, status="failed", error=f"Internal error: {type(exc).__name__}"
+            )
             database.insert_event(run_id, "run_finished", {"status": "failed"})
         finally:
             with self._lock:

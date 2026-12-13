@@ -33,7 +33,9 @@ jobs:
           python -m pip install -e ".[dev]"
 
       - name: Lint
-        run: python -m ruff check backend eval docker
+        run: |
+          python -m ruff check backend eval docker
+          python -m ruff format --check backend eval docker
 
       - name: Build sandbox image
         run: docker build -f docker/sandbox.Dockerfile -t ai-swe-sandbox:py3.12 docker

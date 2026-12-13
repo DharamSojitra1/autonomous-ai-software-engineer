@@ -46,7 +46,9 @@ _create_lock = threading.Lock()
 class GitHubError(RuntimeError):
     """A GitHub call failed or the request cannot be honored."""
 
-    def __init__(self, message: str, status_code: int = 502, github_status: int | None = None) -> None:
+    def __init__(
+        self, message: str, status_code: int = 502, github_status: int | None = None
+    ) -> None:
         super().__init__(message)
         self.status_code = status_code  # what this API answers with
         self.github_status = github_status  # what GitHub answered, when it did
@@ -74,7 +76,9 @@ def validate_target(owner: str, repo: str, base_branch: str) -> None:
 class GitHubClient:
     """The only GitHub calls this app makes. Everything else is deliberately absent."""
 
-    def __init__(self, token: str, base_url: str, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self, token: str, base_url: str, transport: httpx.BaseTransport | None = None
+    ) -> None:
         parsed = urlparse(base_url)
         if parsed.scheme != "https" or not parsed.hostname:
             raise GitHubError("GITHUB_API_URL must be an https URL.", 500)
@@ -141,7 +145,11 @@ class GitHubClient:
             if exc.github_status == 404:
                 return None
             raise
-        if not isinstance(data, dict) or data.get("type") != "file" or data.get("encoding") != "base64":
+        if (
+            not isinstance(data, dict)
+            or data.get("type") != "file"
+            or data.get("encoding") != "base64"
+        ):
             raise GitHubError(f"{path}: not a regular text file GitHub can return directly.", 409)
         try:
             return base64.b64decode(data["content"]).decode("utf-8"), data["sha"]
@@ -151,11 +159,22 @@ class GitHubClient:
     # --- writes (only ever to the new branch, then a draft PR) --------------------
     def create_branch(self, owner: str, repo: str, branch: str, sha: str) -> None:
         self._call(
-            "POST", f"/repos/{owner}/{repo}/git/refs", ok=(201,), json={"ref": f"refs/heads/{branch}", "sha": sha}
+            "POST",
+            f"/repos/{owner}/{repo}/git/refs",
+            ok=(201,),
+            json={"ref": f"refs/heads/{branch}", "sha": sha},
         )
 
     def put_file(
-        self, owner: str, repo: str, path: str, *, branch: str, content: str, message: str, sha: str | None
+        self,
+        owner: str,
+        repo: str,
+        path: str,
+        *,
+        branch: str,
+        content: str,
+        message: str,
+        sha: str | None,
     ) -> None:
         body: dict[str, Any] = {
             "message": message,
@@ -180,7 +199,9 @@ class GitHubClient:
         """Cleanup of a branch this app just created; refuses anything outside the prefix."""
         if not branch.startswith(get_settings().github_branch_prefix):
             raise GitHubError("Refusing to delete a branch this app did not create.", 500)
-        self._call("DELETE", f"/repos/{owner}/{repo}/git/refs/heads/{quote(branch, safe='/')}", ok=(204,))
+        self._call(
+            "DELETE", f"/repos/{owner}/{repo}/git/refs/heads/{quote(branch, safe='/')}", ok=(204,)
+        )
 
 
 def _default_client() -> GitHubClient:
@@ -228,7 +249,11 @@ def _pr_text(patch: dict[str, Any], files: list[dict[str, Any]], actor: str) -> 
     summary, _ = redact_secrets(patch["summary"].strip())
     file_lines = "\n".join(f"- `{f['path']}` ({f['change']})" for f in files)
     warnings = (patch.get("validation") or {}).get("warnings") or []
-    warn_text = ("\n\n**Warnings from validation:**\n" + "\n".join(f"- {w}" for w in warnings)) if warnings else ""
+    warn_text = (
+        ("\n\n**Warnings from validation:**\n" + "\n".join(f"- {w}" for w in warnings))
+        if warnings
+        else ""
+    )
     body = (
         f"{summary}\n\n**Changed files**\n{file_lines}{warn_text}\n\n{_tests_section(patch['id'], patch['diff_sha256'])}\n\n"
         f"---\nProposed by AI Software Engineer (patch `{patch['id'][:8]}`, diff SHA-256 "
@@ -238,7 +263,9 @@ def _pr_text(patch: dict[str, Any], files: list[dict[str, Any]], actor: str) -> 
     return title, body[:MAX_BODY_CHARS]
 
 
-def build_plan(patch_id: str, owner: str, repo: str, base_branch: str, client: GitHubClient) -> dict[str, Any]:
+def build_plan(
+    patch_id: str, owner: str, repo: str, base_branch: str, client: GitHubClient
+) -> dict[str, Any]:
     """Read-only: work out exactly what a PR would contain, and whether it is the approved diff."""
     validate_target(owner, repo, base_branch)
     patch = database.get_patch(patch_id)
@@ -246,7 +273,8 @@ def build_plan(patch_id: str, owner: str, repo: str, base_branch: str, client: G
         raise LookupError(patch_id)
     if patch["status"] not in ALLOWED_STATUSES:
         raise GitHubError(
-            f"Only an approved or applied patch can be sent to GitHub (status: {patch['status']}).", 409
+            f"Only an approved or applied patch can be sent to GitHub (status: {patch['status']}).",
+            409,
         )
 
     info = client.repository(owner, repo)
@@ -261,7 +289,9 @@ def build_plan(patch_id: str, owner: str, repo: str, base_branch: str, client: G
         raise GitHubError(f"Base branch '{base_branch}' was not found.", 404)
     base_sha = base["commit"]["sha"]
 
-    submission = PatchSubmission.model_validate({"summary": patch["summary"], "edits": patch["edits"]})
+    submission = PatchSubmission.model_validate(
+        {"summary": patch["summary"], "edits": patch["edits"]}
+    )
     paths = sorted({e.path for e in submission.edits})
     existing_sha: dict[str, str | None] = {}
     with tempfile.TemporaryDirectory(prefix="gh-plan-") as tmp:
@@ -277,7 +307,9 @@ def build_plan(patch_id: str, owner: str, repo: str, base_branch: str, client: G
 
     matches = validation.ok and validation.diff_sha256 == patch["diff_sha256"]
     if not validation.ok:
-        errors.append("The patch no longer applies to the base branch: " + "; ".join(validation.errors))
+        errors.append(
+            "The patch no longer applies to the base branch: " + "; ".join(validation.errors)
+        )
     elif not matches:
         errors.append(
             "The base branch differs from the reviewed files, so the change would not be the diff you "
@@ -366,7 +398,9 @@ def create_pull_request(
     if not _create_lock.acquire(blocking=False):
         raise GitHubError("Another pull request is being created. Try again in a moment.", 409)
     try:
-        if any(p["owner"] == owner and p["repo"] == repo for p in database.list_pull_requests(patch_id)):
+        if any(
+            p["owner"] == owner and p["repo"] == repo for p in database.list_pull_requests(patch_id)
+        ):
             raise refuse(f"A pull request for this patch already exists in {owner}/{repo}.")
         client = client_factory()
         try:
@@ -382,10 +416,17 @@ def create_pull_request(
                 created_branch = True
                 for path, content in sorted(plan["_updated"].items()):
                     client.put_file(
-                        owner, repo, path, branch=branch, content=content, message=message,
+                        owner,
+                        repo,
+                        path,
+                        branch=branch,
+                        content=content,
+                        message=message,
                         sha=plan["_existing_sha"].get(path),
                     )
-                pull = client.create_pull(owner, repo, head=branch, base=base_branch, title=title, body=body, draft=True)
+                pull = client.create_pull(
+                    owner, repo, head=branch, base=base_branch, title=title, body=body, draft=True
+                )
             except GitHubError as exc:
                 cleanup = "no branch was created"
                 if created_branch:

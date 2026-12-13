@@ -86,7 +86,9 @@ class PullRequestTarget(BaseModel):
 
 class PullRequestCreate(PullRequestTarget):
     confirm_repo: str = Field(min_length=1, max_length=140, description="Must equal owner/repo.")
-    confirm_diff_sha256: str = Field(min_length=64, max_length=64, description="The approved diff hash.")
+    confirm_diff_sha256: str = Field(
+        min_length=64, max_length=64, description="The approved diff hash."
+    )
 
 
 class PullRequestPlanFile(BaseModel):

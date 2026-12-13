@@ -29,7 +29,11 @@ PATCH = {
     "summary": "Use + in add().",
     "edits": [
         {"path": "app/main.py", "old_text": "return a - b", "new_text": "return a + b"},
-        {"path": "tests/test_add.py", "old_text": "", "new_text": "from app.main import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n"},
+        {
+            "path": "tests/test_add.py",
+            "old_text": "",
+            "new_text": "from app.main import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n",
+        },
     ],
 }
 TARGET = {"owner": "octo", "repo": "demo", "base_branch": "main"}
@@ -60,41 +64,55 @@ class FakeGitHub:
         base = "/repos/octo/demo"
         if not path.startswith(base):
             return httpx.Response(404, json={"message": "Not Found"})
-        rest = path[len(base):]
+        rest = path[len(base) :]
         if request.method == "GET" and rest == "":
-            return httpx.Response(200, json={"archived": self.archived, "permissions": self.permissions})
+            return httpx.Response(
+                200, json={"archived": self.archived, "permissions": self.permissions}
+            )
         if request.method == "GET" and rest.startswith("/branches/"):
-            name = rest[len("/branches/"):]
+            name = rest[len("/branches/") :]
             if name not in self.branches:
                 return httpx.Response(404, json={"message": "Branch not found"})
             return httpx.Response(200, json={"name": name, "commit": {"sha": self.branches[name]}})
         if request.method == "GET" and rest.startswith("/contents/"):
-            name = rest[len("/contents/"):]
+            name = rest[len("/contents/") :]
             if name not in self.files:
                 return httpx.Response(404, json={"message": "Not Found"})
             text = self.files[name]
-            return httpx.Response(200, json={
-                "type": "file", "encoding": "base64", "sha": self._blob_sha(text),
-                "content": base64.encodebytes(text.encode()).decode(),
-            })
+            return httpx.Response(
+                200,
+                json={
+                    "type": "file",
+                    "encoding": "base64",
+                    "sha": self._blob_sha(text),
+                    "content": base64.encodebytes(text.encode()).decode(),
+                },
+            )
         if request.method == "POST" and rest == "/git/refs":
             body = json.loads(request.content)
             self.branches[body["ref"].removeprefix("refs/heads/")] = body["sha"]
             return httpx.Response(201, json={"ref": body["ref"]})
         if request.method == "PUT" and rest.startswith("/contents/"):
             body = json.loads(request.content)
-            self.put_calls.append({"path": rest[len("/contents/"):], **body})
+            self.put_calls.append({"path": rest[len("/contents/") :], **body})
             if self.fail_put:
                 return httpx.Response(422, json={"message": "Invalid request"})
             return httpx.Response(200, json={"content": {}})
         if request.method == "POST" and rest == "/pulls":
             body = json.loads(request.content)
             self.pr_calls.append(body)
-            return httpx.Response(201, json={"number": 7, "html_url": "https://github.com/octo/demo/pull/7", "draft": body["draft"]})
+            return httpx.Response(
+                201,
+                json={
+                    "number": 7,
+                    "html_url": "https://github.com/octo/demo/pull/7",
+                    "draft": body["draft"],
+                },
+            )
         if request.method == "DELETE" and rest.startswith("/git/refs/heads/"):
             if self.fail_delete:
                 return httpx.Response(500, json={"message": "boom"})
-            self.branches.pop(rest[len("/git/refs/heads/"):], None)
+            self.branches.pop(rest[len("/git/refs/heads/") :], None)
             return httpx.Response(204)
         return httpx.Response(404, json={"message": "Not Found"})
 
@@ -109,7 +127,9 @@ def gh(monkeypatch) -> FakeGitHub:
     monkeypatch.setattr(
         github_service,
         "client_factory",
-        lambda: GitHubClient(TOKEN, "https://api.github.com", transport=httpx.MockTransport(fake.handle)),
+        lambda: GitHubClient(
+            TOKEN, "https://api.github.com", transport=httpx.MockTransport(fake.handle)
+        ),
     )
     return fake
 
@@ -121,13 +141,19 @@ def patch_id(tmp_path: Path, monkeypatch) -> str:
     workspace_id = str(uuid4())
     (tmp_path / workspace_id / "app").mkdir(parents=True)
     (tmp_path / workspace_id / "app" / "main.py").write_bytes(SOURCE.encode())
-    model = ScriptedChatModel([
-        AIMessage("plan"),
-        tool_call_message(REPORT_TOOL_NAME, {"summary": "add subtracts", "relevant_files": ["app/main.py"]}),
-        tool_call_message(PATCH_TOOL_NAME, PATCH),
-    ])
+    model = ScriptedChatModel(
+        [
+            AIMessage("plan"),
+            tool_call_message(
+                REPORT_TOOL_NAME, {"summary": "add subtracts", "relevant_files": ["app/main.py"]}
+            ),
+            tool_call_message(PATCH_TOOL_NAME, PATCH),
+        ]
+    )
     monkeypatch.setattr(run_service, "create_chat_model", lambda: model)
-    run = client.post(f"{API}/runs", json={"workspace_id": workspace_id, "task": "x", "mode": "fix"}).json()
+    run = client.post(
+        f"{API}/runs", json={"workspace_id": workspace_id, "task": "x", "mode": "fix"}
+    ).json()
     run_manager.wait(run["id"])
     patch = client.get(f"{API}/runs/{run['id']}/patches").json()[0]
     approve(patch)
@@ -147,7 +173,12 @@ def diff_hash(pid: str) -> str:
 
 
 def create(pid: str, **overrides):
-    body = {**TARGET, "confirm_repo": "octo/demo", "confirm_diff_sha256": diff_hash(pid), **overrides}
+    body = {
+        **TARGET,
+        "confirm_repo": "octo/demo",
+        "confirm_diff_sha256": diff_hash(pid),
+        **overrides,
+    }
     return client.post(f"{API}/patches/{pid}/pull-request", json=body)
 
 
@@ -202,11 +233,19 @@ def test_preview_is_read_only_and_matches_the_approved_diff(gh, patch_id):
 def test_preview_body_reports_test_results_honestly(gh, patch_id):
     pid_diff = diff_hash(patch_id)
     database.insert_patch_test_run(
-        patch_id, phase="before", diff_sha256=pid_diff,
-        run={"ran": True, "result": {"outcome": "failed", "counts": {"passed": 0, "failed": 1, "errors": 0}}},
+        patch_id,
+        phase="before",
+        diff_sha256=pid_diff,
+        run={
+            "ran": True,
+            "result": {"outcome": "failed", "counts": {"passed": 0, "failed": 1, "errors": 0}},
+        },
     )
     database.insert_patch_test_run(
-        patch_id, phase="after", diff_sha256=pid_diff, run={"ran": False, "reason": "Docker is not installed"}
+        patch_id,
+        phase="after",
+        diff_sha256=pid_diff,
+        run={"ran": False, "reason": "Docker is not installed"},
     )
 
     body = client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).json()["body"]
@@ -224,11 +263,20 @@ def test_preview_says_tests_not_run_when_there_are_none(gh, patch_id):
 
 def test_only_approved_or_applied_patches_can_be_previewed(gh, patch_id):
     database.update_patch(patch_id, status="validated")
-    assert client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).status_code == 409
+    assert (
+        client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).status_code
+        == 409
+    )
     database.update_patch(patch_id, status="rejected")
-    assert client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).status_code == 409
+    assert (
+        client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).status_code
+        == 409
+    )
     database.update_patch(patch_id, status="applied")
-    assert client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).status_code == 200
+    assert (
+        client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).status_code
+        == 200
+    )
 
 
 def test_base_branch_that_no_longer_has_the_text_is_refused(gh, patch_id):
@@ -241,7 +289,9 @@ def test_base_branch_that_no_longer_has_the_text_is_refused(gh, patch_id):
 
 
 def test_base_branch_with_other_differences_gives_a_different_diff_and_is_refused(gh, patch_id):
-    gh.files["app/main.py"] = "# header added upstream\n" + SOURCE  # edit still applies, diff differs
+    gh.files["app/main.py"] = (
+        "# header added upstream\n" + SOURCE
+    )  # edit still applies, diff differs
 
     plan = client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).json()
 
@@ -254,7 +304,9 @@ def test_missing_push_permission_archived_repo_and_existing_branch_are_reported(
     gh.archived = True
     first = client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).json()
     assert first["ok"] is False
-    assert any("archived" in e for e in first["errors"]) and any("cannot push" in e for e in first["errors"])
+    assert any("archived" in e for e in first["errors"]) and any(
+        "cannot push" in e for e in first["errors"]
+    )
 
     gh.permissions, gh.archived = {"push": True}, False
     gh.branches[first["branch"]] = "x"
@@ -263,7 +315,9 @@ def test_missing_push_permission_archived_repo_and_existing_branch_are_reported(
 
 
 def test_unknown_base_branch_is_404(gh, patch_id):
-    response = client.post(f"{API}/patches/{patch_id}/pull-request/preview", json={**TARGET, "base_branch": "nope"})
+    response = client.post(
+        f"{API}/patches/{patch_id}/pull-request/preview", json={**TARGET, "base_branch": "nope"}
+    )
 
     assert response.status_code == 404
 
@@ -307,11 +361,13 @@ def test_create_makes_a_branch_commits_and_opens_a_draft_never_merging(gh, patch
     assert gh.pr_calls[0]["draft"] is True and gh.pr_calls[0]["base"] == "main"
     assert not any("merge" in p for _, p in gh.requests)
     assert not any(m in ("PATCH", "DELETE") for m, _ in gh.requests)
-    assert base64.b64decode(next(c for c in gh.put_calls if c["path"] == "app/main.py")["content"]) == (
-        b"def add(a, b):\n    return a + b\n"
-    )
+    assert base64.b64decode(
+        next(c for c in gh.put_calls if c["path"] == "app/main.py")["content"]
+    ) == (b"def add(a, b):\n    return a + b\n")
     existing = next(c for c in gh.put_calls if c["path"] == "app/main.py")
-    assert existing["sha"] and "sha" not in next(c for c in gh.put_calls if c["path"] == "tests/test_add.py")
+    assert existing["sha"] and "sha" not in next(
+        c for c in gh.put_calls if c["path"] == "tests/test_add.py"
+    )
     assert audit(patch_id)[-1] == ("pull_request", "created")
     assert client.get(f"{API}/patches/{patch_id}/pull-requests").json()[0]["number"] == 7
     assert TOKEN not in response.text
@@ -338,7 +394,9 @@ def test_create_is_refused_when_the_base_changed(gh, patch_id):
     response = create(patch_id)
 
     assert response.status_code == 409
-    assert [m for m in gh.methods() if m != "GET"] == [], "nothing may be written when the diff differs"
+    assert [m for m in gh.methods() if m != "GET"] == [], (
+        "nothing may be written when the diff differs"
+    )
 
 
 def test_a_second_pull_request_for_the_same_patch_is_refused(gh, patch_id):
@@ -376,7 +434,11 @@ def test_if_cleanup_fails_the_user_is_told_to_remove_the_branch(gh, patch_id):
 
 
 def test_cleanup_refuses_branches_outside_the_prefix():
-    http = GitHubClient(TOKEN, "https://api.github.com", transport=httpx.MockTransport(lambda r: httpx.Response(204)))
+    http = GitHubClient(
+        TOKEN,
+        "https://api.github.com",
+        transport=httpx.MockTransport(lambda r: httpx.Response(204)),
+    )
 
     with pytest.raises(GitHubError, match="did not create"):
         http.delete_own_branch("octo", "demo", "main")
@@ -385,8 +447,11 @@ def test_cleanup_refuses_branches_outside_the_prefix():
 def test_github_errors_never_leak_the_token(gh, patch_id, caplog):
     caplog.set_level(logging.DEBUG)
     github_service.client_factory = lambda: GitHubClient(
-        TOKEN, "https://api.github.com",
-        transport=httpx.MockTransport(lambda r: httpx.Response(401, json={"message": f"Bad credentials {TOKEN}"})),
+        TOKEN,
+        "https://api.github.com",
+        transport=httpx.MockTransport(
+            lambda r: httpx.Response(401, json={"message": f"Bad credentials {TOKEN}"})
+        ),
     )
 
     response = client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET)
@@ -402,19 +467,32 @@ def test_requires_authentication_when_enabled_and_records_the_actor(gh, patch_id
     key = "k" * 24
     monkeypatch.setattr(get_settings(), "auth_api_keys", SecretStr(f"bob:{key}"))
 
-    assert client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).status_code == 401
+    assert (
+        client.post(f"{API}/patches/{patch_id}/pull-request/preview", json=TARGET).status_code
+        == 401
+    )
     assert client.get(f"{API}/github/status").status_code == 401
 
-    body = {**TARGET, "confirm_repo": "octo/demo", "confirm_diff_sha256": diff_hash_auth(patch_id, key)}
+    body = {
+        **TARGET,
+        "confirm_repo": "octo/demo",
+        "confirm_diff_sha256": diff_hash_auth(patch_id, key),
+    }
     response = client.post(
-        f"{API}/patches/{patch_id}/pull-request", json=body, headers={"Authorization": f"Bearer {key}"}
+        f"{API}/patches/{patch_id}/pull-request",
+        json=body,
+        headers={"Authorization": f"Bearer {key}"},
     )
 
     assert response.status_code == 201 and response.json()["actor"] == "bob"
     assert "approved by **bob**" in gh.pr_calls[0]["body"]
-    entries = client.get(f"{API}/patches/{patch_id}/audit", headers={"Authorization": f"Bearer {key}"}).json()
+    entries = client.get(
+        f"{API}/patches/{patch_id}/audit", headers={"Authorization": f"Bearer {key}"}
+    ).json()
     assert entries[-1]["action"] == "pull_request" and entries[-1]["actor"] == "bob"
 
 
 def diff_hash_auth(pid: str, key: str) -> str:
-    return client.get(f"{API}/patches/{pid}/diff", headers={"Authorization": f"Bearer {key}"}).json()["diff_sha256"]
+    return client.get(
+        f"{API}/patches/{pid}/diff", headers={"Authorization": f"Bearer {key}"}
+    ).json()["diff_sha256"]

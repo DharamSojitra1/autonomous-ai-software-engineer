@@ -53,7 +53,10 @@ def test_requests_are_counted_by_route_template_not_concrete_path():
 
     assert 'route="/workspaces/{workspace_id}"' in text
     assert "00000000-0000-0000" not in text  # no per-id series
-    assert 'ai_swe_http_requests_total{method="GET",route="/workspaces/{workspace_id}",status="404"} 2' in text
+    assert (
+        'ai_swe_http_requests_total{method="GET",route="/workspaces/{workspace_id}",status="404"} 2'
+        in text
+    )
     assert 'route="unmatched"' in text and "/no/such/page" not in text
 
 
@@ -95,4 +98,7 @@ def test_metrics_endpoint_requires_auth_when_enabled(monkeypatch):
     monkeypatch.setattr(get_settings(), "auth_api_keys", SecretStr("alice:" + "a" * 24))
 
     assert client.get(f"{API}/metrics").status_code == 401
-    assert client.get(f"{API}/metrics", headers={"Authorization": "Bearer " + "a" * 24}).status_code == 200
+    assert (
+        client.get(f"{API}/metrics", headers={"Authorization": "Bearer " + "a" * 24}).status_code
+        == 200
+    )

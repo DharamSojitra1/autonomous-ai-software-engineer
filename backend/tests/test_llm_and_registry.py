@@ -69,7 +69,11 @@ class BadRequestError(Exception):
     ):
         super().__init__(f"Error code: 400 - {message}")
         self.body = {
-            "error": {"message": message, "code": "tool_use_failed", "failed_generation": failed_generation}
+            "error": {
+                "message": message,
+                "code": "tool_use_failed",
+                "failed_generation": failed_generation,
+            }
         }
 
 
@@ -216,7 +220,9 @@ def test_finding_status_defaults_to_hypothesis_and_evidence_is_accepted():
     report = InvestigationReport.model_validate(
         {
             "summary": "s",
-            "findings": [{"title": "t", "explanation": "e", "path": "a.py", "evidence": "return a - b"}],
+            "findings": [
+                {"title": "t", "explanation": "e", "path": "a.py", "evidence": "return a - b"}
+            ],
         }
     )
 
@@ -241,7 +247,9 @@ def test_rejections_are_recorded_with_what_the_model_sent(monkeypatch, caplog):
 
 def test_final_rejection_is_marked_and_secrets_are_redacted(monkeypatch):
     key = "AKIA" + "ABCDEFGHIJKLMNOP"
-    client = FlakyClient([BadRequestError(failed_generation=f'{{"key": "{key}"}}') for _ in range(3)])
+    client = FlakyClient(
+        [BadRequestError(failed_generation=f'{{"key": "{key}"}}') for _ in range(3)]
+    )
     model = groq_with(monkeypatch, client)
 
     with pytest.raises(LLMError):

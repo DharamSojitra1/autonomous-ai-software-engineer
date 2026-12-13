@@ -8,6 +8,7 @@ from app.config import get_settings
 class ArchiveValidationError(ValueError):
     """Raised when an uploaded archive violates workspace safety rules."""
 
+
 def validate_archive(archive: ZipFile) -> list:
     settings = get_settings()
     entries = archive.infolist()
@@ -31,7 +32,7 @@ def validate_archive(archive: ZipFile) -> list:
         posix_name = PurePosixPath(name)
         windows_name = PureWindowsPath(name)
 
-        if(
+        if (
             posix_name.is_absolute()
             or windows_name.is_absolute()
             or windows_name.drive
@@ -67,11 +68,10 @@ def validate_archive(archive: ZipFile) -> list:
         total_expanded += entry.file_size
 
         if total_expanded > max_expanded:
-            raise ArchiveValidationError(
-                "The extracted archive would exceed the allowed size."
-            )
-        
+            raise ArchiveValidationError("The extracted archive would exceed the allowed size.")
+
     return entries
+
 
 def extract_archive(archive: ZipFile, entries: list, workspace: Path) -> None:
     root = workspace.resolve()
@@ -82,7 +82,7 @@ def extract_archive(archive: ZipFile, entries: list, workspace: Path) -> None:
 
         if not destination.is_relative_to(root):
             raise ArchiveValidationError("The archive contains an unsafe path.")
-        
+
         if entry.is_dir():
             destination.mkdir(parents=True, exist_ok=True)
             continue

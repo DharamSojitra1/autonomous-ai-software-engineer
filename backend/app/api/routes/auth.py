@@ -33,7 +33,9 @@ def session_info(request: Request) -> SessionInfo:
     """Whether the API needs a login, and who the caller is. Public so the UI can decide."""
     required = auth_enabled()
     actor, _ = resolve_identity(request.scope)
-    return SessionInfo(auth_required=required, authenticated=bool(actor) or not required, user=actor)
+    return SessionInfo(
+        auth_required=required, authenticated=bool(actor) or not required, user=actor
+    )
 
 
 @router.post("/login", response_model=SessionInfo)
@@ -42,7 +44,9 @@ def login(body: LoginRequest, request: Request, response: Response) -> SessionIn
         return SessionInfo(auth_required=False, authenticated=True)
     client = request.client.host if request.client else "unknown"
     if rate_limiter.hit(client, "login", LOGIN_ATTEMPTS_PER_MINUTE) is not None:
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many login attempts. Wait a minute.")
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS, "Too many login attempts. Wait a minute."
+        )
     name = identify_key(body.key)
     if name is None:
         metrics.inc("ai_swe_auth_failures_total", kind="bad_login")

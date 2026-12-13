@@ -73,7 +73,11 @@ def only_patch(run_id: str) -> dict:
 def approve(patch: dict, diff_sha256: str | None = None):
     return client.post(
         f"{API}/patches/{patch['id']}/approval",
-        json={"decision": "approve", "diff_sha256": diff_sha256 or patch["diff_sha256"], "comment": "LGTM"},
+        json={
+            "decision": "approve",
+            "diff_sha256": diff_sha256 or patch["diff_sha256"],
+            "comment": "LGTM",
+        },
     )
 
 
@@ -102,7 +106,9 @@ def test_investigate_mode_makes_no_patch(workspace, monkeypatch):
     workspace_id, _ = workspace
     model = ScriptedChatModel(script()[:3])
     monkeypatch.setattr(run_service, "create_chat_model", lambda: model)
-    run_id = client.post(f"{API}/runs", json={"workspace_id": workspace_id, "task": "x"}).json()["id"]
+    run_id = client.post(f"{API}/runs", json={"workspace_id": workspace_id, "task": "x"}).json()[
+        "id"
+    ]
 
     assert run_manager.wait(run_id)["status"] == "completed"
     assert client.get(f"{API}/runs/{run_id}/patches").json() == []
@@ -122,7 +128,10 @@ def test_approve_then_apply(workspace, monkeypatch):
     assert (root / "tests" / "test_add.py").is_file()
 
     audit = client.get(f"{API}/patches/{patch['id']}/audit").json()
-    assert [(a["action"], a["result"]) for a in audit] == [("approval", "approved"), ("apply", "applied")]
+    assert [(a["action"], a["result"]) for a in audit] == [
+        ("approval", "approved"),
+        ("apply", "applied"),
+    ]
     assert audit[0]["actor"] == "local-user" and audit[0]["comment"] == "LGTM"
 
     again = client.post(f"{API}/patches/{patch['id']}/apply")
@@ -248,7 +257,9 @@ def test_cannot_apply_during_active_run(workspace, monkeypatch):
 
     model = ScriptedChatModel([slow_plan, tool_call_message(REPORT_TOOL_NAME, {"summary": "x"})])
     monkeypatch.setattr(run_service, "create_chat_model", lambda: model)
-    run_id = client.post(f"{API}/runs", json={"workspace_id": workspace_id, "task": "x"}).json()["id"]
+    run_id = client.post(f"{API}/runs", json={"workspace_id": workspace_id, "task": "x"}).json()[
+        "id"
+    ]
     assert entered.wait(5)
 
     response = client.post(f"{API}/patches/{patch['id']}/apply")
@@ -289,4 +300,9 @@ def test_unknown_patch_and_bad_requests(workspace, monkeypatch):
     url = f"{API}/patches/{patch['id']}/approval"
     assert client.post(url, json={"decision": "maybe", "diff_sha256": "a" * 64}).status_code == 422
     assert client.post(url, json={"decision": "approve", "diff_sha256": "short"}).status_code == 422
-    assert client.post(f"{API}/runs", json={"workspace_id": workspace_id, "task": "x", "mode": "yolo"}).status_code == 422
+    assert (
+        client.post(
+            f"{API}/runs", json={"workspace_id": workspace_id, "task": "x", "mode": "yolo"}
+        ).status_code
+        == 422
+    )

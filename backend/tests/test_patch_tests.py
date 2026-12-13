@@ -29,7 +29,9 @@ class FakeSandbox:
         self.calls.append(overrides)
         phase = "after" if overrides else "before"
         outcome = self.outcomes[phase]
-        counts = TestCounts(total=1, passed=int(outcome == "passed"), failed=int(outcome == "failed"))
+        counts = TestCounts(
+            total=1, passed=int(outcome == "passed"), failed=int(outcome == "failed")
+        )
         return SandboxRun(
             ran=True,
             result=TestResult(outcome, 0 if outcome == "passed" else 1, counts),
@@ -68,7 +70,11 @@ def test_fix_run_tests_patch_before_and_after(workspace, sandbox, monkeypatch): 
     ]
     assert runs[1]["diff_sha256"] == patch["diff_sha256"]
     events = [e["type"] for e in client.get(f"{API}/runs/{run['id']}/events").json()["events"]]
-    assert events.index("tests_started") < events.index("tests_finished") < events.index("run_finished")
+    assert (
+        events.index("tests_started")
+        < events.index("tests_finished")
+        < events.index("run_finished")
+    )
 
 
 def test_tests_can_be_rerun_on_demand(workspace, sandbox, monkeypatch):  # noqa: F811
@@ -81,7 +87,9 @@ def test_tests_can_be_rerun_on_demand(workspace, sandbox, monkeypatch):  # noqa:
     assert response.status_code == 200
     assert [r["phase"] for r in response.json()] == ["before", "after"]
     approve(patch)
-    assert client.post(f"{API}/patches/{patch['id']}/tests").status_code == 200  # approved is testable too
+    assert (
+        client.post(f"{API}/patches/{patch['id']}/tests").status_code == 200
+    )  # approved is testable too
     assert len(client.get(f"{API}/patches/{patch['id']}/tests").json()) == 4
 
 

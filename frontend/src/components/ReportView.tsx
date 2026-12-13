@@ -43,7 +43,7 @@ export function ReportView({ run }: { run: Run }) {
         </dl>
       )}
 
-      {report.findings.length > 0 && <h3 className="subhead">Findings</h3>}
+      {report.findings.length > 0 && <h2 className="subhead">Findings</h2>}
       {report.findings.map((f, i) => (
         <article className={`finding finding-${f.status}`} key={i}>
           <div className="finding-title">
@@ -65,7 +65,7 @@ export function ReportView({ run }: { run: Run }) {
 
       {report.relevant_files.length > 0 && (
         <>
-          <h3 className="subhead">Relevant files</h3>
+          <h2 className="subhead">Relevant files</h2>
           <ul className="file-chips">
             {report.relevant_files.map((p) => (
               <li key={p} className="mono">
@@ -78,7 +78,7 @@ export function ReportView({ run }: { run: Run }) {
 
       {report.suggested_next_steps.length > 0 && (
         <>
-          <h3 className="subhead">Suggested next steps</h3>
+          <h2 className="subhead">Suggested next steps</h2>
           <ul className="next-steps">
             {report.suggested_next_steps.map((s) => (
               <li key={s}>{s}</li>

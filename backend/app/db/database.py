@@ -182,7 +182,9 @@ def get_run(run_id: str) -> dict[str, Any] | None:
 def count_runs() -> list[tuple[str, str, int]]:
     """(mode, status, count) for every stored run, for metrics."""
     with connect() as conn:
-        rows = conn.execute("SELECT mode, status, COUNT(*) FROM runs GROUP BY mode, status").fetchall()
+        rows = conn.execute(
+            "SELECT mode, status, COUNT(*) FROM runs GROUP BY mode, status"
+        ).fetchall()
     return [(r[0], r[1], r[2]) for r in rows]
 
 
@@ -222,8 +224,12 @@ def list_events(run_id: str, after_id: int = 0, limit: int = 500) -> list[dict[s
             (run_id, after_id, limit),
         ).fetchall()
     return [
-        {"id": row["id"], "type": row["type"], "data": json.loads(row["data_json"]),
-         "created_at": row["created_at"]}
+        {
+            "id": row["id"],
+            "type": row["type"],
+            "data": json.loads(row["data_json"]),
+            "created_at": row["created_at"],
+        }
         for row in rows
     ]
 
@@ -316,7 +322,17 @@ def insert_patch_audit(
         conn.execute(
             "INSERT INTO patch_audit (patch_id, action, result, diff_sha256, base_fingerprint,"
             " actor, comment, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (patch_id, action, result, diff_sha256, base_fingerprint, actor, comment, detail, now_iso()),
+            (
+                patch_id,
+                action,
+                result,
+                diff_sha256,
+                base_fingerprint,
+                actor,
+                comment,
+                detail,
+                now_iso(),
+            ),
         )
 
 
@@ -337,9 +353,23 @@ def insert_pull_request(
         cursor = conn.execute(
             "INSERT INTO pull_requests (patch_id, owner, repo, base_branch, base_sha, branch, number,"
             " url, draft, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (patch_id, owner, repo, base_branch, base_sha, branch, number, url, int(draft), actor, now_iso()),
+            (
+                patch_id,
+                owner,
+                repo,
+                base_branch,
+                base_sha,
+                branch,
+                number,
+                url,
+                int(draft),
+                actor,
+                now_iso(),
+            ),
         )
-        row = conn.execute("SELECT * FROM pull_requests WHERE id = ?", (cursor.lastrowid,)).fetchone()
+        row = conn.execute(
+            "SELECT * FROM pull_requests WHERE id = ?", (cursor.lastrowid,)
+        ).fetchone()
     return _pull_request(row)
 
 
@@ -365,7 +395,9 @@ def list_patch_audit(patch_id: str) -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 
-def insert_patch_test_run(patch_id: str, *, phase: str, diff_sha256: str, run: dict[str, Any]) -> int:
+def insert_patch_test_run(
+    patch_id: str, *, phase: str, diff_sha256: str, run: dict[str, Any]
+) -> int:
     result = run.get("result")
     with connect() as conn:
         cursor = conn.execute(

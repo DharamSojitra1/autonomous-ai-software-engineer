@@ -31,19 +31,25 @@ def list_pull_requests(patch_id: str) -> list[PullRequestOut]:
 
 
 @router.post("/patches/{patch_id}/pull-request/preview", response_model=PullRequestPreview)
-def preview_pull_request(patch_id: str, body: PullRequestTarget, request: Request) -> PullRequestPreview:
+def preview_pull_request(
+    patch_id: str, body: PullRequestTarget, request: Request
+) -> PullRequestPreview:
     """Read-only: what a pull request would contain, and whether it is exactly the approved diff."""
     _patch_or_404(patch_id)
     try:
         return PullRequestPreview.model_validate(
-            github_service.preview(patch_id, body.owner, body.repo, body.base_branch, _actor(request))
+            github_service.preview(
+                patch_id, body.owner, body.repo, body.base_branch, _actor(request)
+            )
         )
     except GitHubError as exc:
         raise _http(exc) from exc
 
 
 @router.post(
-    "/patches/{patch_id}/pull-request", response_model=PullRequestOut, status_code=status.HTTP_201_CREATED
+    "/patches/{patch_id}/pull-request",
+    response_model=PullRequestOut,
+    status_code=status.HTTP_201_CREATED,
 )
 def create_pull_request(patch_id: str, body: PullRequestCreate, request: Request) -> PullRequestOut:
     """Create a branch and a DRAFT pull request from an approved patch. Never merges."""

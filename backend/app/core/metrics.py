@@ -71,7 +71,9 @@ class Metrics:
                     row = self._hist[route]
                     base: Labels = (("route", route),)
                     for i, bound in enumerate(BUCKETS):
-                        lines.append(f"{name}_bucket{_fmt((*base, ('le', f'{bound:g}')))} {row[i]:g}")
+                        lines.append(
+                            f"{name}_bucket{_fmt((*base, ('le', f'{bound:g}')))} {row[i]:g}"
+                        )
                     lines.append(f"{name}_bucket{_fmt((*base, ('le', '+Inf')))} {row[-1]:g}")
                     lines.append(f"{name}_sum{_fmt(base)} {row[-2]:.6f}")
                     lines.append(f"{name}_count{_fmt(base)} {row[-1]:g}")
@@ -84,7 +86,12 @@ class Metrics:
 
 
 metrics = Metrics()
-metrics.describe("ai_swe_http_requests_total", "HTTP requests by method, route template and status.")
+metrics.describe(
+    "ai_swe_http_requests_total", "HTTP requests by method, route template and status."
+)
 metrics.describe("ai_swe_rate_limited_total", "Requests refused with 429 by the rate limiter.")
 metrics.describe("ai_swe_auth_failures_total", "Requests refused with 401 or failed logins.")
-metrics.describe("ai_swe_sandbox_runs_total", "Sandbox test runs by outcome (not run when Docker is unavailable).")
+metrics.describe(
+    "ai_swe_sandbox_runs_total",
+    "Sandbox test runs by outcome (not run when Docker is unavailable).",
+)

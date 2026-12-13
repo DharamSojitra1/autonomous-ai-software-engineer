@@ -35,7 +35,9 @@ def test_default_command():
 
 
 def test_targets_and_flags_allowed():
-    argv = build_pytest_command(["tests/test_a.py::test_x[1-2]", "tests"], ["-x", "--tb=short"]).argv
+    argv = build_pytest_command(
+        ["tests/test_a.py::test_x[1-2]", "tests"], ["-x", "--tb=short"]
+    ).argv
 
     assert argv[-2:] == ("tests/test_a.py::test_x[1-2]", "tests")
     assert "-x" in argv
@@ -60,7 +62,9 @@ def test_bad_targets_rejected(target):
         build_pytest_command([target])
 
 
-@pytest.mark.parametrize("flag", ["-p", "--pdb", "-o", "--rootdir=/", "--import-mode=append", "-c", "--confcutdir=/"])
+@pytest.mark.parametrize(
+    "flag", ["-p", "--pdb", "-o", "--rootdir=/", "--import-mode=append", "-c", "--confcutdir=/"]
+)
 def test_unknown_flags_rejected(flag):
     with pytest.raises(PolicyError):
         build_pytest_command(flags=[flag])
@@ -81,14 +85,26 @@ JUNIT_MIXED = b"""<?xml version="1.0" encoding="utf-8"?>
   <testcase classname="tests.test_b" name="test_err"><error message="fixture broke"/></testcase>
 </testsuite></testsuites>"""
 
-JUNIT_PASS = b'<testsuite><testcase classname="t" name="a"/><testcase classname="t" name="b"/></testsuite>'
+JUNIT_PASS = (
+    b'<testsuite><testcase classname="t" name="a"/><testcase classname="t" name="b"/></testsuite>'
+)
 
 
 def test_parse_junit_counts():
     counts, failures = parse_junit(JUNIT_MIXED)
 
-    assert (counts.total, counts.passed, counts.failed, counts.errors, counts.skipped) == (4, 1, 1, 1, 1)
-    assert failures[0] == {"test": "tests.test_a::test_bad", "kind": "failed", "message": "assert 1 == 2"}
+    assert (counts.total, counts.passed, counts.failed, counts.errors, counts.skipped) == (
+        4,
+        1,
+        1,
+        1,
+        1,
+    )
+    assert failures[0] == {
+        "test": "tests.test_a::test_bad",
+        "kind": "failed",
+        "message": "assert 1 == 2",
+    }
     assert failures[1]["kind"] == "error"
 
 
@@ -124,7 +140,10 @@ def test_timeout_wins():
 def test_entity_expansion_rejected():
     bomb = (
         b'<?xml version="1.0"?><!DOCTYPE t [<!ENTITY a "aaaaaaaaaa">'
-        + b"".join(f'<!ENTITY a{i} "{"&a;" * 10 if i == 0 else f"&a{i - 1};" * 10}">'.encode() for i in range(9))
+        + b"".join(
+            f'<!ENTITY a{i} "{"&a;" * 10 if i == 0 else f"&a{i - 1};" * 10}">'.encode()
+            for i in range(9)
+        )
         + b']><testsuite><testcase name="&a8;"/></testsuite>'
     )
 
@@ -162,11 +181,19 @@ def test_container_is_locked_down(tmp_path):
     assert "--read-only" in argv
     assert "--privileged" not in argv
     assert option(argv, "--user") == ["10001:10001"]
-    assert option(argv, "--memory") == option(argv, "--memory-swap") == [f"{settings.sandbox_memory_mb}m"]
+    assert (
+        option(argv, "--memory")
+        == option(argv, "--memory-swap")
+        == [f"{settings.sandbox_memory_mb}m"]
+    )
     assert option(argv, "--pids-limit") == [str(settings.sandbox_pids_limit)]
     assert option(argv, "--cpus") == [str(settings.sandbox_cpus)]
     tmpfs = option(argv, "--tmpfs")
-    assert len(tmpfs) == 1 and "noexec" in tmpfs[0] and f"size={settings.sandbox_tmpfs_mb}m" in tmpfs[0]
+    assert (
+        len(tmpfs) == 1
+        and "noexec" in tmpfs[0]
+        and f"size={settings.sandbox_tmpfs_mb}m" in tmpfs[0]
+    )
     assert "PYTEST_DISABLE_PLUGIN_AUTOLOAD=1" in option(argv, "--env")
 
 
@@ -192,7 +219,9 @@ def test_prepare_copy_leaves_out_secrets_and_applies_overrides(tmp_path):
     (workspace / ".git" / "config").write_text("[core]\n", encoding="utf-8")
     dest.mkdir()
 
-    prepare_copy(workspace, dest, {"pkg/a.py": "x = 2\n", "tests/test_new.py": "def test(): pass\n"})
+    prepare_copy(
+        workspace, dest, {"pkg/a.py": "x = 2\n", "tests/test_new.py": "def test(): pass\n"}
+    )
 
     copied = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
     assert copied == ["pkg/a.py", "tests/test_new.py"]
@@ -245,7 +274,9 @@ def sandbox_repo(tmp_path: Path, test_body: str) -> Path:
 
 @docker
 def test_real_pass_and_fail(tmp_path):
-    repo = sandbox_repo(tmp_path, "def test_ok():\n    assert True\n\ndef test_bad():\n    assert 1 == 2\n")
+    repo = sandbox_repo(
+        tmp_path, "def test_ok():\n    assert True\n\ndef test_bad():\n    assert 1 == 2\n"
+    )
 
     run = run_tests(repo, build_pytest_command())
 

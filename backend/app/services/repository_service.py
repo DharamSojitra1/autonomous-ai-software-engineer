@@ -69,9 +69,7 @@ def resolve_workspace_path(workspace: Path, relative_path: str = ".") -> Path:
 
         # Check each original path component before resolving it.
         if candidate.is_symlink():
-            raise UnsafeRepositoryPathError(
-                "Symbolic links cannot be accessed."
-            )
+            raise UnsafeRepositoryPathError("Symbolic links cannot be accessed.")
 
     resolved = candidate.resolve()
 
@@ -122,14 +120,10 @@ def _read_raw_text(workspace: Path, relative_path: str) -> str:
     relative = target.relative_to(workspace.resolve())
 
     if relative.name in IGNORED_FILES:
-        raise UnsafeRepositoryPathError(
-            "This file is not available for reading."
-        )
+        raise UnsafeRepositoryPathError("This file is not available for reading.")
 
     if any(part in IGNORED_DIRS for part in relative.parts):
-        raise UnsafeRepositoryPathError(
-            "This file is not available for reading."
-        )
+        raise UnsafeRepositoryPathError("This file is not available for reading.")
 
     settings = get_settings()
     max_bytes = settings.max_read_file_size_kb * 1024

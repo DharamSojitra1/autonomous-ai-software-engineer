@@ -20,7 +20,7 @@ Phase 0 completed 2026-12-13: scope, acceptance criteria, input, language, sandb
 
 - [x] Build the seeded-bug evaluation dataset (10 repos, verified fail-before/pass-after)
 
-Phase 1 status: Implemented and verified by tests (2026-12-09). Symlink tests are skipped on Windows and still need a Linux/CI run. Broader file-type policy remains a later refinement.
+Phase 1 status: Implemented and verified by tests (2026-12-09). Symlink tests are skipped on Windows and run on Linux in CI. Broader file-type policy remains a later refinement.
 
 ## Phase 2 — Investigation agent
 - [x] Add bounded LangGraph workflow
@@ -63,9 +63,9 @@ Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). Th
 - [x] Add authentication if required by the deployment model (optional API keys + browser sessions, DEC-020; no per-user permissions)
 - [x] Add structured logging and observability (JSON logs with request ids and redaction; Prometheus metrics, DEC-021; no tracing)
 - [x] Add rate limits and usage controls (per-client in-memory limits; verified in tests and in the container)
-- [~] Add CI and a repeatable test suite (`.github/workflows/ci.yml` written; runs once pushed — not yet run)
+- [x] Add CI and a repeatable test suite (`.github/workflows/ci.yml`; passing on GitHub Actions since run 5, with the real-Docker sandbox tests and Linux symlink tests; lint now also checks `ruff format`)
 - [x] Dockerize and document deployment (`Dockerfile`, `docs/DEPLOYMENT.md`; image built and run locally 2026-12-13)
-- [~] Add architecture diagrams, demo, screenshots, and measured evaluation results (six Mermaid diagrams in `docs/DIAGRAMS.md`, checked against the code but not render-tested; four UI screenshots in `docs/images/` from a scripted-model run; no demo video; measured results not done)
+- [~] Add architecture diagrams, demo, screenshots, and measured evaluation results (six Mermaid diagrams in `docs/DIAGRAMS.md`, checked against the code and confirmed rendering on GitHub (2026-12-13); four UI screenshots in `docs/images/` from a scripted-model run; no demo video; measured results not done)
 
 ## Status convention
 

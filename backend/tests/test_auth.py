@@ -187,7 +187,9 @@ def test_login_attempts_are_limited(monkeypatch):
     client = enable(monkeypatch)
     rate_limiter.reset()
 
-    statuses = [client.post(f"{API}/auth/login", json={"key": "c" * 24}).status_code for _ in range(12)]
+    statuses = [
+        client.post(f"{API}/auth/login", json={"key": "c" * 24}).status_code for _ in range(12)
+    ]
 
     assert statuses[:10] == [401] * 10
     assert statuses[10:] == [429, 429]
@@ -223,7 +225,9 @@ def test_actor_recorded_in_patch_audit(monkeypatch, tmp_path):
     model = ScriptedChatModel(
         [
             AIMessage("plan"),
-            tool_call_message(REPORT_TOOL_NAME, {"summary": "bug", "relevant_files": ["app/main.py"]}),
+            tool_call_message(
+                REPORT_TOOL_NAME, {"summary": "bug", "relevant_files": ["app/main.py"]}
+            ),
             tool_call_message(
                 PATCH_TOOL_NAME,
                 {
@@ -237,7 +241,9 @@ def test_actor_recorded_in_patch_audit(monkeypatch, tmp_path):
     client = enable(monkeypatch)
     client.post(f"{API}/auth/login", json={"key": BOB})
 
-    run = client.post(f"{API}/runs", json={"workspace_id": workspace_id, "task": "x", "mode": "fix"})
+    run = client.post(
+        f"{API}/runs", json={"workspace_id": workspace_id, "task": "x", "mode": "fix"}
+    )
     assert run.status_code == 202
     run_manager.wait(run.json()["id"])
     patch = client.get(f"{API}/runs/{run.json()['id']}/patches").json()[0]

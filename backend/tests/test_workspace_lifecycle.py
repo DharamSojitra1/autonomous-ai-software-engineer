@@ -227,7 +227,9 @@ def test_cleanup_skips_busy_workspaces(tmp_path, monkeypatch):
     (tmp_path / busy).mkdir()
     (tmp_path / idle).mkdir()
 
-    deleted = cleanup_expired_workspaces(now=time.time() + 10_000 * 3600, is_busy=lambda w: w == busy)
+    deleted = cleanup_expired_workspaces(
+        now=time.time() + 10_000 * 3600, is_busy=lambda w: w == busy
+    )
 
     assert deleted == [idle]
     assert (tmp_path / busy).is_dir()

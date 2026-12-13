@@ -11,9 +11,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     api_v1_prefix: str = "/api/v1"
 
-    workspace_root: Path = (
-        Path(__file__).resolve().parents[2] / "data" / "workspaces"
-    )
+    workspace_root: Path = Path(__file__).resolve().parents[2] / "data" / "workspaces"
 
     model_config = SettingsConfigDict(
         env_file=".env",

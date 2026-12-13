@@ -28,7 +28,9 @@ class Finding(BaseModel):
     )
     # Models often want to quote what they saw; accepting it avoids rejected reports.
     evidence: str | None = Field(
-        default=None, max_length=1_000, description="Optional short quote of the code that shows the problem."
+        default=None,
+        max_length=1_000,
+        description="Optional short quote of the code that shows the problem.",
     )
 
 

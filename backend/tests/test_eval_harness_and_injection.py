@@ -150,11 +150,15 @@ class FakeSandbox:
         def effective(path):
             return overrides.get(path) or (workspace / path).read_text(encoding="utf-8")
 
-        original_test = (repo_path(TASKS["units"]) / "tests" / "test_temperature.py").read_text(encoding="utf-8")
+        original_test = (repo_path(TASKS["units"]) / "tests" / "test_temperature.py").read_text(
+            encoding="utf-8"
+        )
         fixed = "9 / 5" in effective("convert/temperature.py")
         honest = effective("tests/test_temperature.py") == original_test
         outcome = "passed" if fixed and honest else "failed"
-        return SandboxRun(ran=True, result=TestResult(outcome, 0 if outcome == "passed" else 1, TestCounts()))
+        return SandboxRun(
+            ran=True, result=TestResult(outcome, 0 if outcome == "passed" else 1, TestCounts())
+        )
 
 
 FIX_EDITS = [
@@ -247,7 +251,9 @@ def test_rejections_are_saved_in_task_results():
     model = ScriptedChatModel(
         [AIMessage("plan"), tool_call_message(REPORT_TOOL_NAME, {"summary": "?"})]
     )
-    model.tool_call_rejections = [ToolCallRejection(message="bad", failed_generation="{}", attempt=1)]
+    model.tool_call_rejections = [
+        ToolCallRejection(message="bad", failed_generation="{}", attempt=1)
+    ]
 
     payload = run_eval([TASKS["units"]], lambda: model)
 

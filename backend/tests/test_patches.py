@@ -34,12 +34,19 @@ def snapshot(root: Path) -> dict[str, str]:
 
 def patch(*edits: tuple[str, str, str], summary: str = "fix") -> PatchSubmission:
     return PatchSubmission.model_validate(
-        {"summary": summary, "edits": [{"path": p, "old_text": o, "new_text": n} for p, o, n in edits]}
+        {
+            "summary": summary,
+            "edits": [{"path": p, "old_text": o, "new_text": n} for p, o, n in edits],
+        }
     )
 
 
 FIX = ("calc/ops.py", "def add(a, b):\n    return a - b", "def add(a, b):\n    return a + b")
-TEST = ("tests/test_add.py", "", "from calc.ops import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n")
+TEST = (
+    "tests/test_add.py",
+    "",
+    "from calc.ops import add\n\n\ndef test_add():\n    assert add(1, 2) == 3\n",
+)
 
 
 def test_valid_patch_produces_diff_and_does_not_touch_workspace(repo):
@@ -60,7 +67,9 @@ def test_valid_patch_produces_diff_and_does_not_touch_workspace(repo):
 
 
 def test_diff_hash_is_deterministic(repo):
-    assert validate_patch(repo, patch(FIX)).diff_sha256 == validate_patch(repo, patch(FIX)).diff_sha256
+    assert (
+        validate_patch(repo, patch(FIX)).diff_sha256 == validate_patch(repo, patch(FIX)).diff_sha256
+    )
 
 
 def test_warns_when_no_test_or_only_tests(repo):
@@ -151,7 +160,9 @@ def test_limits(repo, monkeypatch):
 def test_crlf_files_match_lf_edits(tmp_path):
     (tmp_path / "w.py").write_bytes(b"def f():\r\n    return 1\r\n")
 
-    result = validate_patch(tmp_path, patch(("w.py", "def f():\n    return 1", "def f():\n    return 2")))
+    result = validate_patch(
+        tmp_path, patch(("w.py", "def f():\n    return 1", "def f():\n    return 2"))
+    )
 
     assert result.ok
     assert result.updated["w.py"] == "def f():\r\n    return 2\r\n"

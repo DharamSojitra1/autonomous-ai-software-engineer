@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from app.config import get_settings
@@ -27,4 +26,3 @@ def test_create_workspace_generates_unique_ids(tmp_path: Path, monkeypatch):
     assert first_path != second_path
     assert first_path.is_dir()
     assert second_path.is_dir()
-

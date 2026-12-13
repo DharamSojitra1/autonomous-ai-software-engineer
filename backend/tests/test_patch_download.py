@@ -49,7 +49,10 @@ def test_download_is_the_exact_raw_diff(workspace, monkeypatch):  # noqa: F811
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/x-diff")
-    assert response.headers["content-disposition"] == f'attachment; filename="patch-{patch["id"][:8]}.patch"'
+    assert (
+        response.headers["content-disposition"]
+        == f'attachment; filename="patch-{patch["id"][:8]}.patch"'
+    )
     assert response.headers["x-diff-sha256"] == patch["diff_sha256"]
     assert response.headers["cache-control"] == "no-store"
     assert hashlib.sha256(response.content).hexdigest() == patch["diff_sha256"]

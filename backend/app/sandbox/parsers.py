@@ -80,7 +80,9 @@ def parse_junit(xml_bytes: bytes) -> tuple[TestCounts, list[dict[str, str]]]:
                     counts.errors += 1
                 if len(failures) < MAX_FAILURES:
                     message = problem.get("message") or (problem.text or "")
-                    failures.append({"test": name[:300], "kind": kind, "message": message[:MAX_MESSAGE_CHARS]})
+                    failures.append(
+                        {"test": name[:300], "kind": kind, "message": message[:MAX_MESSAGE_CHARS]}
+                    )
             elif case.find("skipped") is not None:
                 counts.skipped += 1
             else:
@@ -91,7 +93,9 @@ def parse_junit(xml_bytes: bytes) -> tuple[TestCounts, list[dict[str, str]]]:
 def interpret(exit_code: int | None, junit: bytes | None, *, timed_out: bool = False) -> TestResult:
     """Combine the exit code and the JUnit report into one cautious result."""
     if timed_out:
-        return TestResult("timeout", exit_code, note="The test run hit the time limit and was stopped.")
+        return TestResult(
+            "timeout", exit_code, note="The test run hit the time limit and was stopped."
+        )
 
     counts, failures, parse_error = TestCounts(), [], None
     if junit is not None:
@@ -103,7 +107,13 @@ def interpret(exit_code: int | None, junit: bytes | None, *, timed_out: bool = F
     if exit_code == EXIT_NO_TESTS:
         return TestResult("no_tests", exit_code, counts, note="pytest collected no tests.")
     if exit_code in (EXIT_INTERRUPTED, EXIT_INTERNAL, EXIT_USAGE):
-        return TestResult("error", exit_code, counts, failures, note=f"pytest could not complete (exit code {exit_code}).")
+        return TestResult(
+            "error",
+            exit_code,
+            counts,
+            failures,
+            note=f"pytest could not complete (exit code {exit_code}).",
+        )
     if junit is None or parse_error:
         return TestResult(
             "ambiguous",

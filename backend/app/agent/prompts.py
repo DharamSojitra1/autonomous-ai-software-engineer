@@ -41,6 +41,7 @@ def task_message(task: str, file_overview: str) -> str:
         f"{PLAN_INSTRUCTION}"
     )
 
+
 PROPOSE_INSTRUCTION = """\
 Now propose a minimal fix by calling submit_patch. The patch is NOT applied; a human
 reviews it first. Rules:

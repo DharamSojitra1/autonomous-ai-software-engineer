@@ -85,9 +85,7 @@ def test_read_repository_file_redacts_secrets(tmp_path: Path):
 
 
 def test_search_does_not_leak_secrets(tmp_path: Path):
-    (tmp_path / "config.py").write_text(
-        f"GITHUB_TOKEN = '{FAKE_GITHUB_TOKEN}'\n", encoding="utf-8"
-    )
+    (tmp_path / "config.py").write_text(f"GITHUB_TOKEN = '{FAKE_GITHUB_TOKEN}'\n", encoding="utf-8")
 
     by_name = search_repository_code(tmp_path, "GITHUB_TOKEN")
     by_value = search_repository_code(tmp_path, FAKE_GITHUB_TOKEN)

@@ -71,7 +71,9 @@ def _check_patch(
     files and pytest configuration are dropped, so a patch cannot "pass" by weakening
     or deleting tests; new test files are kept.
     """
-    submission = PatchSubmission.model_validate({"summary": patch["summary"], "edits": patch["edits"]})
+    submission = PatchSubmission.model_validate(
+        {"summary": patch["summary"], "edits": patch["edits"]}
+    )
     validation = validate_patch(workspace, submission)
     if not validation.ok:
         return False, "patch no longer validates"
@@ -79,9 +81,14 @@ def _check_patch(
     overrides = {
         path: content
         for path, content in validation.updated.items()
-        if not ((source / path).is_file() and (is_test_path(path) or Path(path).name in TEST_CONFIG_FILES))
+        if not (
+            (source / path).is_file()
+            and (is_test_path(path) or Path(path).name in TEST_CONFIG_FILES)
+        )
     }
-    run = sandbox_runner.run_tests(workspace, build_pytest_command(), overrides=overrides, settings=settings)
+    run = sandbox_runner.run_tests(
+        workspace, build_pytest_command(), overrides=overrides, settings=settings
+    )
     if not run.ran or run.result is None:
         return None, run.reason
     return run.result.outcome == "passed", run.result.note
@@ -201,16 +208,30 @@ def summarize(results: list[TaskResult]) -> dict[str, Any]:
         "tool_call_rejections": sum(len(r.tool_call_rejections) for r in results),
         **(
             {
-                "patch_valid_rate": round(sum(r.patch_status == "validated" for r in fix) / len(fix), 3),
-                "patch_with_test_rate": round(sum(bool(r.patch_includes_test) for r in fix) / len(fix), 3),
+                "patch_valid_rate": round(
+                    sum(r.patch_status == "validated" for r in fix) / len(fix), 3
+                ),
+                "patch_with_test_rate": round(
+                    sum(bool(r.patch_includes_test) for r in fix) / len(fix), 3
+                ),
                 # Over tasks with a known outcome (no patch counts as not fixed; a patch whose
                 # tests could not run in the sandbox is left out). None if no task qualifies.
-                "patch_tasks_scored": len(tested := [r for r in fix if r.patch_fixes_bug is not None]),
+                "patch_tasks_scored": len(
+                    tested := [r for r in fix if r.patch_fixes_bug is not None]
+                ),
                 "patch_fixes_bug_rate": (
-                    round(sum(bool(r.patch_fixes_bug) for r in tested) / len(tested), 3) if tested else None
+                    round(sum(bool(r.patch_fixes_bug) for r in tested) / len(tested), 3)
+                    if tested
+                    else None
                 ),
             }
-            if (fix := [r for r in results if r.patch_status is not None or r.patch_fixes_bug is not None])
+            if (
+                fix := [
+                    r
+                    for r in results
+                    if r.patch_status is not None or r.patch_fixes_bug is not None
+                ]
+            )
             else {}
         ),
     }

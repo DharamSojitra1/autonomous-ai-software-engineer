@@ -66,7 +66,12 @@ def test_happy_path_produces_verified_report(repo):
     assert [t for t, _ in events][:2] == ["plan", "tool_call"]
     # The plan call gets no tools; investigation calls get repo tools + report tool.
     assert model.calls[0]["tools"] == []
-    assert set(model.calls[1]["tools"]) == {"list_files", "read_file", "search_code", REPORT_TOOL_NAME}
+    assert set(model.calls[1]["tools"]) == {
+        "list_files",
+        "read_file",
+        "search_code",
+        REPORT_TOOL_NAME,
+    }
 
 
 def test_task_and_untrusted_framing_reach_the_model(repo):

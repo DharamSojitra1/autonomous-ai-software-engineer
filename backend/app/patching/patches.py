@@ -50,7 +50,9 @@ class FileEdit(BaseModel):
 class PatchSubmission(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    summary: str = Field(min_length=1, max_length=2_000, description="What the patch changes and why.")
+    summary: str = Field(
+        min_length=1, max_length=2_000, description="What the patch changes and why."
+    )
     edits: list[FileEdit] = Field(min_length=1, max_length=50)
 
 
@@ -116,7 +118,9 @@ def _sha256(text: str) -> str:
 
 
 def _fingerprint(originals: dict[str, str | None]) -> str:
-    items = sorted((path, _sha256(text) if text is not None else "absent") for path, text in originals.items())
+    items = sorted(
+        (path, _sha256(text) if text is not None else "absent") for path, text in originals.items()
+    )
     return _sha256(json.dumps(items))
 
 
@@ -285,7 +289,9 @@ def validate_patch(workspace: Path, submission: PatchSubmission) -> PatchValidat
 
     diff = "".join(diffs)
     if len(diff) > settings.max_patch_diff_chars:
-        result.errors.append(f"The diff is too large (max {settings.max_patch_diff_chars} characters).")
+        result.errors.append(
+            f"The diff is too large (max {settings.max_patch_diff_chars} characters)."
+        )
     if result.errors:
         result.files = []
         return result

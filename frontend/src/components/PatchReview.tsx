@@ -169,9 +169,9 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
         <aside className="patch-side" aria-label="Verification">
           {patch.status !== "invalid" && (
             <section className="side-card tests-section">
-              <h3 className="subhead">
+              <h2 className="subhead">
                 <Icon name="flask" size={15} /> Tests
-              </h3>
+              </h2>
               <TestResults runs={tests} diffSha256={patch.diff_sha256} />
               {(patch.status === "validated" || patch.status === "approved") && (
                 <button className="btn btn-block" disabled={testing || busy} onClick={runTests}>
@@ -184,9 +184,9 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
 
           {diff && DOWNLOADABLE.has(patch.status) && (
             <section className="side-card download">
-              <h3 className="subhead">
+              <h2 className="subhead">
                 <Icon name="download" size={15} /> Use in your repository
-              </h3>
+              </h2>
               <a
                 className="btn btn-block"
                 href={api.downloadUrl(patch.id)}
@@ -212,9 +212,9 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
 
           {audit.length > 0 && (
             <section className="side-card">
-              <h3 className="subhead">
+              <h2 className="subhead">
                 <Icon name="history" size={15} /> Audit trail
-              </h3>
+              </h2>
               <ol className="audit">
                 {audit.map((a) => (
                   <li key={a.id}>

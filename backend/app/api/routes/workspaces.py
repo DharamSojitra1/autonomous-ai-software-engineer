@@ -298,4 +298,3 @@ def search_workspace_code_endpoint(
         total=len(results),
         results=results,
     )
-

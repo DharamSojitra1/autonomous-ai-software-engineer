@@ -88,7 +88,9 @@ class VerificationResult:
         return self.exit_code_before_fix == 1 and self.exit_code_after_fix == 0
 
 
-def verify_task(task: EvalTask, repos_dir: Path = REPOS_DIR, timeout: int = 60) -> VerificationResult:
+def verify_task(
+    task: EvalTask, repos_dir: Path = REPOS_DIR, timeout: int = 60
+) -> VerificationResult:
     """Check that the task's tests fail on the seeded bug and pass after the known fix."""
     source = repo_path(task, repos_dir)
     with tempfile.TemporaryDirectory(prefix="eval-verify-") as tmp:

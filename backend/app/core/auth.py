@@ -46,9 +46,13 @@ def configured_keys() -> dict[str, str]:
     for entry in raw.split(","):
         name, separator, key = entry.strip().partition(":")
         if not separator or not _NAME.match(name):
-            raise AuthConfigError("AUTH_API_KEYS entries must look like name:key (name: A-Z a-z 0-9 . _ -).")
+            raise AuthConfigError(
+                "AUTH_API_KEYS entries must look like name:key (name: A-Z a-z 0-9 . _ -)."
+            )
         if len(key) < MIN_KEY_LENGTH:
-            raise AuthConfigError(f"The key for '{name}' is shorter than {MIN_KEY_LENGTH} characters.")
+            raise AuthConfigError(
+                f"The key for '{name}' is shorter than {MIN_KEY_LENGTH} characters."
+            )
         if name in keys:
             raise AuthConfigError(f"Duplicate name '{name}' in AUTH_API_KEYS.")
         keys[name] = key
