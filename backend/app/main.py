@@ -14,12 +14,15 @@ from app.api.routes.patches import router as patches_router
 from app.api.routes.runs import router as runs_router
 from app.api.routes.workspaces import router as workspaces_router
 from app.config import get_settings
+from app.core.observability import RequestLogMiddleware, configure_logging
+from app.core.rate_limit import RateLimitMiddleware
 from app.db.database import fail_interrupted_runs
 from app.services.run_service import run_manager
 from app.services.workspace_service import cleanup_expired_workspaces
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
+configure_logging()
 
 
 async def _periodic_cleanup(interval_seconds: float) -> None:
@@ -66,6 +69,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 setup_swagger_ui_theme(app)
+
+# Added last = outermost: request ids and logging also cover rate-limited (429) responses.
+app.add_middleware(RateLimitMiddleware)
+app.add_middleware(RequestLogMiddleware)
 
 app.include_router(health_router)
 app.include_router(workspaces_router, prefix=settings.api_v1_prefix)

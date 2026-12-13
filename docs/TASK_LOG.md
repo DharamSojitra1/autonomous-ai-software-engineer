@@ -121,6 +121,13 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Checks run:** Documentation only; no tests run.
 - **Next action:** Real-model baselines when Groq quota allows; push to run CI; then Phase 6 items that need no quota (rate limits, logging, deployment Dockerfile).
 
+### 2026-12-13 — Phase 6: rate limits, structured logging, deployment image
+- **Goal:** The Phase 6 items that need no Groq quota and no push.
+- **Changes:** `app/core/rate_limit.py` (per-client fixed-window limits, stricter for writes, 429 + Retry-After, bounded memory, pure ASGI so SSE is unaffected); `app/core/observability.py` (JSON/text logging, request ids and `X-Request-ID`, one summary line per request without query strings or bodies, secret redaction of messages and exceptions); new settings `log_level`, `log_format`, `rate_limit_per_minute` (300), `rate_limit_write_per_minute` (30); root `Dockerfile` (multi-stage, non-root, healthcheck, no Docker socket) and `.dockerignore`; `docs/DEPLOYMENT.md`; tests in `test_rate_limit_and_logging.py`; conftest disables limits for other tests. No new dependencies.
+- **Checks run:** backend pytest 276 passed, 4 skipped (symlink tests on Windows), sandbox tests excluded from that run (49 passed earlier today); ruff passes; app image built and run: health OK, UI served, runs as non-root, JSON logs, request id header, 429 after the write limit, database and workspace persisted in the volume, healthcheck reports healthy. Test container and volume removed afterwards.
+- **Not done:** authentication, metrics/tracing, running the sandbox from inside the app container, shared rate-limit store. The rate limit trusts only the socket address, so behind a proxy all clients share one bucket.
+- **Next action:** Real-model baselines when quota allows; push to run CI; decide whether authentication is needed for the intended deployment.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title

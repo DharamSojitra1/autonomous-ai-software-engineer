@@ -51,6 +51,8 @@ To let fix-mode runs test patches, install Docker Desktop and build the sandbox 
 docker build -f docker/sandbox.Dockerfile -t ai-swe-sandbox:py3.12 docker
 ```
 
+To run the app as a container instead, see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (tests inside that container are reported as not run; the sandbox needs Docker on the host).
+
 ## Start here
 
 1. Read [`AGENTS.md`](AGENTS.md) before making changes.

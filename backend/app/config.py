@@ -32,6 +32,15 @@ class Settings(BaseSettings):
     # How often expired workspaces are removed while the server runs (0 disables the timer).
     workspace_cleanup_interval_minutes: int = 60
 
+    # Logging: "json" (one object per line) or "text".
+    log_level: str = "INFO"
+    log_format: str = "json"
+
+    # Per-client API rate limits, requests per minute (0 disables). Writes (POST/PUT/PATCH/
+    # DELETE) are limited more strictly because they start runs, uploads and sandbox containers.
+    rate_limit_per_minute: int = 300
+    rate_limit_write_per_minute: int = 30
+
     # Persistence (run history). SQLite file; created on first use.
     database_path: Path = Path(__file__).resolve().parents[2] / "data" / "app.db"
 

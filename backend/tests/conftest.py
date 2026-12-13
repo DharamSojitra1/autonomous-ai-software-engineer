@@ -15,3 +15,13 @@ def isolated_database(tmp_path_factory, monkeypatch):
 def no_automatic_sandbox_runs(monkeypatch):
     """Fix-mode runs would otherwise probe the machine's Docker; tests opt in with a fake."""
     monkeypatch.setattr(get_settings(), "sandbox_run_patch_tests", False)
+
+
+@pytest.fixture(autouse=True)
+def no_rate_limits(monkeypatch):
+    """Rate limiting has its own tests; elsewhere many requests come from one test client."""
+    from app.core.rate_limit import rate_limiter
+
+    monkeypatch.setattr(get_settings(), "rate_limit_per_minute", 0)
+    monkeypatch.setattr(get_settings(), "rate_limit_write_per_minute", 0)
+    rate_limiter.reset()
