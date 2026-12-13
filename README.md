@@ -2,7 +2,7 @@
 
 An AI-assisted software engineering system that can inspect a code repository, investigate a developer task, propose code changes, generate or update tests, and verify changes in a controlled environment.
 
-> **Project status:** Phases 1–3 implemented and tested with a scripted fake LLM; Phase 4 (sandboxed tests) is built and wired in but not yet verified against a real Docker daemon. A first real-LLM baseline was recorded (see docs/TASK_LOG.md). GitHub workflows remain planned.
+> **Project status:** Phases 1–3 implemented and tested with a scripted fake LLM; Phase 4 (sandboxed tests) is built, wired in and verified on a real Docker daemon (2026-12-13). A first real-LLM baseline was recorded (see docs/TASK_LOG.md). GitHub workflows remain planned.
 
 ## Current implementation status
 

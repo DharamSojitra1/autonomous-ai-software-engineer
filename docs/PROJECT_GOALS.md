@@ -6,7 +6,7 @@ Build a portfolio-grade Autonomous AI Software Engineer that helps developers in
 
 ## Current implementation boundary
 
-The repository currently implements only the first read-only repository-understanding slice: FastAPI bootstrap, workspace creation, ZIP ingestion with safety validation, file listing, UTF-8 file reading, literal code search, and focused tests. The broader product vision remains planned; no agent reasoning loop, patch application, sandbox execution, frontend, persistence, or GitHub workflow is implemented.
+Phases 1–4 are implemented: read-only repository tools, a bounded investigation agent, validated patch proposals with hash-bound approval and a React review UI, and Docker-sandboxed test runs. The MVP scope is fixed in DEC-016. GitHub workflow (Phase 5) and production hardening (Phase 6) are not built. Real-model quality is not yet measured against the acceptance criteria in DEC-017.
 
 ## Problem
 

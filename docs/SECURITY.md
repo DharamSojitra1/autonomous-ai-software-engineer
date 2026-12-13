@@ -24,10 +24,10 @@ These controls are covered by repository tests in backend/tests/, and pass local
 
 ## Security gaps still requiring implementation
 
-- The test sandbox (DEC-014) is wired into fix-mode runs, the API and the review UI, but has not yet been verified against a real Docker daemon (Docker Desktop on the development machine needs firmware virtualization enabled). Without a working Docker, no repository or patch code is executed anywhere: tests are recorded as not run with the reason (there is no host fallback). CI on Linux runs the real-container tests once the workflow is pushed.
+- The test sandbox (DEC-014) is wired into fix-mode runs, the API and the review UI, and was verified on a real Docker daemon on 2026-12-13 (network blocked, read-only repository, no host secrets, timeout, output cap, fork-bomb limit). Without a working Docker, no repository or patch code is executed anywhere: tests are recorded as not run with the reason (there is no host fallback). The CI workflow has not run yet.
 - Workspaces expire after a configurable TTL (default 24 hours) and are removed on startup, when new workspaces are created, and by an hourly timer (`workspace_cleanup_interval_minutes`); workspaces with an active run are skipped. Cleanup only touches real UUID-named directories directly under the workspace root and never follows symlinks or junctions.
 - No authentication or rate limiting on the API yet. Do not expose it publicly.
-- No command policy, network isolation, resource limits, log redaction, or GitHub authorization flow exists yet. Applied patches are not tested until the Phase 4 sandbox exists.
+- Log redaction beyond run events and a GitHub authorization flow do not exist yet. The command policy, network isolation and resource limits exist (DEC-014).
 - Approval has no user identity: anyone who can reach the API can approve and apply. Do not expose it publicly.
 - Secret redaction is pattern based; entropy-based or dedicated secret scanning is not implemented.
 - Patch download (`GET /patches/{id}/download`) returns the exact, unredacted diff, because it must match the code to apply; the review view stays redacted and the UI says so. Only validated, approved or applied patches can be downloaded, and every download (or refusal) is audited. The server never applies it outside the workspace copy: the user runs `git apply` themselves.

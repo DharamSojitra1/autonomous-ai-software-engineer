@@ -2,13 +2,13 @@
 
 ## Phase 0 — Product definition and design
 - [x] Create initial documentation structure
-- [ ] Confirm MVP scope and acceptance criteria
-- [ ] Decide repository input method
-- [ ] Decide initial supported language/framework
-- [ ] Review threat model and sandbox options
-- [ ] Record accepted architecture decisions
+- [x] Confirm MVP scope and acceptance criteria
+- [x] Decide repository input method
+- [x] Decide initial supported language/framework
+- [x] Review threat model and sandbox options
+- [x] Record accepted architecture decisions
 
-Phase 0 remains open because the final repository input, supported language, sandbox, persistence, provider, and hosting decisions are not all accepted.
+Phase 0 completed 2026-12-13: scope, acceptance criteria, input, language, sandbox, persistence, provider and hosting are recorded as DEC-004 to DEC-019 (see `PHASE0_PROPOSAL.md`).
 
 ## Phase 1 — Read-only repository understanding
 - [x] Create backend skeleton and health endpoint
@@ -44,12 +44,12 @@ Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). Th
 
 ## Phase 4 — Isolated test execution
 - [x] Select and document the sandbox design (DEC-014)
-- [~] Enforce CPU, memory, time, disk, and output limits (configured and unit-tested; not yet verified on a Docker daemon)
+- [x] Enforce CPU, memory, time, disk, and output limits (verified on a real Docker daemon, 2026-12-13)
 - [x] Define network access policy (no network)
-- [~] Run approved test commands in isolation (runner and command policy written; needs Docker to verify)
+- [x] Run approved test commands in isolation (verified on a real Docker daemon, 2026-12-13)
 - [x] Report test results accurately (JUnit + exit code must agree, otherwise "ambiguous")
-- [ ] Test sandbox escape and unsafe-command boundaries (tests written, skipped until Docker is installed)
-- [x] Wire test runs into the agent/run flow, API and UI (before/after tests for a proposed patch; unverified on a real Docker daemon)
+- [x] Test sandbox escape and unsafe-command boundaries (network, read-only repo, env secrets, timeout, output flood, fork bomb: passing in Docker)
+- [x] Wire test runs into the agent/run flow, API and UI (before/after tests for a proposed patch; verified end to end on Docker with the scripted model, 2026-12-13)
 
 ## Phase 5 — Optional GitHub workflow
 - [ ] Choose least-privilege GitHub authentication

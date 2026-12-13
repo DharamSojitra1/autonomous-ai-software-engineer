@@ -288,22 +288,46 @@ def test_real_timeout(tmp_path, monkeypatch):
 
 
 @docker
-def test_real_fork_bomb_and_output_flood_are_contained(tmp_path, monkeypatch):
-    monkeypatch.setattr(get_settings(), "sandbox_timeout_seconds", 30)
+def test_real_output_flood_is_truncated(tmp_path):
+    # The test fails so pytest prints its captured stdout in the report (a passing
+    # test's output is never shown, which would not exercise the output cap).
     repo = sandbox_repo(
         tmp_path,
-        "import os, sys\n\n"
-        "def test_flood():\n    sys.stdout.write('x' * 50_000_000)\n\n"
-        "def test_fork():\n"
-        "    for _ in range(1000):\n"
-        "        try:\n            os.fork()\n        except OSError:\n            break\n",
+        "import sys\n\n"
+        "def test_flood():\n    sys.stdout.write('x' * 50_000_000)\n    assert False\n",
     )
 
     run = run_tests(repo, build_pytest_command())
 
+    assert run.ran
     assert run.output_truncated is True
     assert len(run.output) <= get_settings().sandbox_max_output_kb * 1024
-    assert run.ran  # the host survived; pids and time limits contained the fork loop
+
+
+@docker
+def test_real_fork_bomb_is_stopped_by_pids_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr(get_settings(), "sandbox_timeout_seconds", 30)
+    repo = sandbox_repo(
+        tmp_path,
+        "import os, time\n\n"
+        "def test_fork():\n"
+        "    forked = 0\n"
+        "    for _ in range(100_000):\n"
+        "        try:\n"
+        "            pid = os.fork()\n"
+        "        except OSError:\n"
+        "            break\n"
+        "        if pid == 0:\n"
+        "            time.sleep(60)\n"
+        "            os._exit(0)\n"
+        "        forked += 1\n"
+        "    assert forked < 100_000, 'fork never failed: pids limit not enforced'\n",
+    )
+
+    run = run_tests(repo, build_pytest_command())
+
+    assert run.ran  # the host survived and the run finished or was killed cleanly
+    assert run.result.outcome != "ambiguous" or run.result.exit_code is not None
 
 
 def test_docker_marker_reason_is_clear():

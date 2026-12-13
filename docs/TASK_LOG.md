@@ -99,6 +99,28 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Checks run:** `tsc -b`, Vitest 31 passed (new tests for phase tracking, default tab and the composer), `vite build` passes. Walked through in the browser with a mocked API: upload → example task → Ctrl+Enter → live run → auto-switch to Patch review → approve; failed run from history; 1440px (two-column patch view), narrow pane and 375px mobile (no horizontal scroll). Not checked against the real backend.
 - **Next action:** Developer review; command palette and deep links remain optional.
 
+### 2026-12-13 — Sandbox verified on Docker
+- **Goal:** Verify the Phase 4 sandbox now that Docker runs.
+- **Changes:** Built `ai-swe-sandbox:py3.12`. Split the combined fork-bomb/output-flood test: the old test could not pass because pytest hides the output of passing tests, so the output cap was never exercised. The flood test now fails on purpose so the output is printed; the fork test checks the pids limit.
+- **Checks run:** `pytest backend/tests/test_sandbox.py`: 49 passed (about 3.5 min); ruff passes. No LLM calls were made, and the Groq eval was not run.
+- **End-to-end check:** Fix-mode run with the scripted model, real API and real Docker (throwaway script, not committed): run completed, patch validated, tests ran automatically (before: failed 0/1, after: passed 1/1), workspace untouched until approval, hash-bound approve and apply worked, download hash matched, audit trail correct, re-testing an applied patch refused with 409 as designed.
+- **UI check:** Built UI served by the real backend (scripted model, real Docker), driven in the browser pane: ZIP upload, Ctrl+Enter run, phase tracker, automatic switch to Patch review, diff, before/after test results (failed with the assertion, then passed), approve with comment, apply, audit trail, Report tab, no console errors. A first attempt failed only because the scripted report used a wrong field name; the UI showed that failure clearly (error card, failed phase, log). Not checked: screen reader, mobile width against the real backend.
+- **Open issues:** Groq baselines (both modes) and CI still pending.
+- **Next action:** Real-model baselines when quota allows; push to run CI.
+
+### 2026-12-13 — Phase 0 proposal drafted
+- **Goal:** Prepare the open Phase 0 decisions for developer confirmation.
+- **Changes:** New `docs/PHASE0_PROPOSAL.md` (proposed MVP scope, acceptance criteria, decisions to confirm, threat model review). Corrected stale Docker statements in DEC-014, `SECURITY.md` and `README.md`. Phase 0 boxes in `ROADMAP.md` stay unticked.
+- **Checks run:** Documentation only; no tests run.
+- **Open issues:** Nothing in the proposal is accepted until the developer confirms it.
+- **Next action:** Developer answers the four questions in the proposal; then record DEC-016 onward and tick Phase 0.
+
+### 2026-12-13 — Phase 0 accepted
+- **Goal:** Record the developer's confirmation of the Phase 0 proposal.
+- **Changes:** DEC-004, DEC-005 to DEC-009, DEC-011, DEC-012, DEC-014, DEC-015 and DEC-013 marked Accepted; DEC-010 marked Superseded; new DEC-016 (MVP scope), DEC-017 (acceptance criteria), DEC-018 (Python/pytest), DEC-019 (hosting and private code). Phase 0 ticked in `ROADMAP.md`; `PROJECT_GOALS.md` boundary paragraph updated.
+- **Checks run:** Documentation only; no tests run.
+- **Next action:** Real-model baselines when Groq quota allows; push to run CI; then Phase 6 items that need no quota (rate limits, logging, deployment Dockerfile).
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title
