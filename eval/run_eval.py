@@ -51,7 +51,8 @@ def main() -> int:
         flag = "OK " if result.recall == 1.0 else "MISS"
         print(
             f"{flag} {result.task_id:<22} status={result.status:<9} "
-            f"P={result.precision:.2f} R={result.recall:.2f} verified_hit={result.verified_hit} "
+            f"P={result.precision:.2f} SP={result.source_precision:.2f} R={result.recall:.2f} "
+            f"verified_hit={result.verified_hit} "
             f"tools={result.tool_calls} {result.seconds}s"
             + (
                 f" patch={result.patch_status} fixes_bug={result.patch_fixes_bug}"

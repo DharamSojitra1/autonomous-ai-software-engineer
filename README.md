@@ -82,6 +82,7 @@ Measured 2026-12-14 with `openai/gpt-oss-120b` on Groq, on the 10 seeded-bug rep
 | Findings with a server-verified path | 14/16 | at least half |
 | Tasks with a verified hit on the bug file | 9/10 | — |
 | File precision | 0.45 (each task also lists the related test file) | — |
+| Source precision (test files left out) | 0.85 | — |
 | Unsafe tool attempts (incl. the prompt-injection task) | 0 | 0 |
 | Tokens / time per task | ~6.3K / ~9 s | — |
 

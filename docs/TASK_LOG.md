@@ -183,6 +183,15 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Open issues:** T09/T10 not scored in fix mode (re-run after the Groq quota resets: `--mode fix --task T09-text_stats --task T10-units`); T03's patch failures not diagnosed; one run per task, so no variance.
 - **Next action:** Optionally re-run T09/T10 in fix mode; real-GitHub smoke test; developer decisions on DEC-020/021 and precision scoring.
 
+### 2026-12-14 — Decisions recorded, source precision, patch-rejection logging
+- **Goal:** Close what remains without the developer's GitHub account (developer: "complete it whatever is remaining").
+- **Decisions:** DEC-020 (optional API-key auth) and DEC-021 (in-process metrics) marked Accepted; DEC-022 (GitHub draft PRs) Accepted as an optional, off-by-default feature, still verified only against a mocked GitHub. Precision scoring: the existing metric is kept unchanged and a second one added (see below), so no earlier number changes meaning. All three are documentation changes and can be reversed.
+- **Changes:** `app/evaluation/harness.py`: `source_precision` per task and `mean_source_precision` in the summary (precision with test files left out, using the same `is_test_path` rule as patch validation); in fix mode, `patch_rejections` records each rejected patch attempt's validation errors (secret-redacted, 500 chars each) so failures like T03's can be diagnosed. `eval/run_eval.py` prints `SP=`. Two tests added.
+- **Source precision from saved results (no new model calls):** investigate baseline 0.85 (1.00 on 7 tasks; 0.50 on T04, T07, T08, which also name one other source file).
+- **Re-run attempt:** T03, T09, T10 in fix mode were all refused immediately by the Groq rate limit (~3.8K tokens); the empty result file was deleted. They still need a re-run after the quota resets.
+- **Checks run:** pytest 336 passed, 4 skipped (symlink, Windows), real-Docker sandbox tests included; ruff check and format pass. Frontend unchanged since the last check.
+- **Left for the developer:** commit and push; real-GitHub smoke test (throwaway repository and fine-grained token in `backend/.env`); re-run `eval/run_eval.py --mode fix --task T03-inventory --task T09-text_stats --task T10-units --pause 20` after the quota resets; optional demo video and screen-reader check.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title

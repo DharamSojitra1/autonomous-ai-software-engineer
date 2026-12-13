@@ -5,7 +5,7 @@ from langchain_core.messages import AIMessage
 from app.agent.llm import ScriptedChatModel, tool_call_message
 from app.agent.report import REPORT_TOOL_NAME
 from app.evaluation.dataset import load_tasks, repo_path
-from app.evaluation.harness import run_eval, run_task, save_results, score
+from app.evaluation.harness import run_eval, run_task, save_results, score, source_precision
 from app.sandbox import runner as sandbox_runner
 
 TASKS = {task.repo: task for task in load_tasks()}
@@ -16,6 +16,14 @@ def test_score():
     assert score(["a.py", "b.py"], ["a.py"]) == (0.5, 1.0)
     assert score(["./a.py"], ["a.py"]) == (1.0, 1.0)
     assert score([], ["a.py"]) == (0.0, 0.0)
+
+
+def test_source_precision_leaves_out_test_files():
+    assert source_precision(["a.py", "tests/test_a.py"], ["a.py"]) == 1.0
+    assert source_precision(["a.py", "b.py", "test_b.py"], ["a.py"]) == 0.5
+    assert source_precision(["tests/test_a.py"], ["a.py"]) == 0.0
+    # The plain precision is unchanged.
+    assert score(["a.py", "tests/test_a.py"], ["a.py"]) == (0.5, 1.0)
 
 
 def test_correct_investigation_scores_full_marks():
@@ -261,3 +269,34 @@ def test_rejections_are_saved_in_task_results():
         {"message": "bad", "failed_generation": "{}", "attempt": 1, "gave_up": False}
     ]
     assert payload["summary"]["tool_call_rejections"] == 1
+
+
+def test_rejected_patch_attempts_are_saved_with_reasons(monkeypatch):
+    monkeypatch.setattr(sandbox_runner, "run_tests", FakeSandbox())
+    bad = [{"path": "convert/temperature.py", "old_text": "no such text", "new_text": "x"}]
+    model = ScriptedChatModel(
+        [
+            AIMessage("plan"),
+            tool_call_message("read_file", {"path": "convert/temperature.py"}),
+            tool_call_message(
+                REPORT_TOOL_NAME,
+                {
+                    "summary": "Wrong factor.",
+                    "relevant_files": ["convert/temperature.py", "tests/test_temperature.py"],
+                },
+            ),
+            tool_call_message("submit_patch", {"summary": "Bad.", "edits": bad}),
+            tool_call_message("submit_patch", {"summary": "Use 9/5.", "edits": FIX_EDITS}),
+        ]
+    )
+
+    payload = run_eval([TASKS["units"]], lambda: model, mode="fix")
+    result = payload["results"][0]
+
+    assert result["patch_fixes_bug"] is True
+    assert len(result["patch_rejections"]) == 1
+    assert result["patch_rejections"][0]["attempt"] == 1
+    assert result["patch_rejections"][0]["errors"]
+    assert all(len(e) <= 500 for e in result["patch_rejections"][0]["errors"])
+    assert result["precision"] == 0.5 and result["source_precision"] == 1.0
+    assert payload["summary"]["mean_source_precision"] == 1.0

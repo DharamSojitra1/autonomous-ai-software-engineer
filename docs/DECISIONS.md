@@ -124,19 +124,19 @@ Record significant decisions with status and rationale. Do not treat proposed op
 - **Consequence:** Private repositories need a separate privacy decision (provider terms or a self-hosted model).
 
 ## DEC-020 — Optional API-key authentication
-- **Status:** Implemented; awaiting developer confirmation
+- **Status:** Accepted (2026-12-14)
 - **Decision:** Authentication is off unless `AUTH_API_KEYS` is set. When on, all `/api/v1` endpoints require either `Authorization: Bearer <key>` or a session cookie obtained from `POST /api/v1/auth/login`. Sessions are random tokens held in memory (HttpOnly, SameSite=Strict, `Secure` over HTTPS); keys are compared in constant time; invalid configuration stops startup; logins are limited to 10 per minute per address. The key's name is the audit-trail actor.
 - **Rationale:** A cookie session lets the browser's `EventSource` stream work without exposing the key to page scripts. Off-by-default keeps the local single-user workflow unchanged. No new dependency.
 - **Consequence:** No per-user permissions, no user management, no persistence of sessions across restarts. Extends DEC-019: a small trusted team on a private network is now possible; public exposure still needs TLS and a proxy.
 
 ## DEC-021 — In-process metrics
-- **Status:** Implemented; awaiting developer confirmation
+- **Status:** Accepted (2026-12-14)
 - **Decision:** `GET /api/v1/metrics` serves Prometheus text from a stdlib implementation (`app/core/metrics.py`): request counters and a duration histogram labeled by route template, rate-limit and auth-failure counters, sandbox outcomes, and run/patch gauges from SQLite. No `prometheus_client` dependency, no tracing.
 - **Rationale:** Enough operational visibility for a single-process deployment without a new dependency; labels are low-cardinality by construction.
 - **Consequence:** Per-process, reset on restart. Revisit with a client library or OpenTelemetry if the deployment grows.
 
 ## DEC-022 — Optional GitHub draft pull requests (Phase 5)
-- **Status:** Implemented against a mocked GitHub; awaiting developer confirmation. Extends DEC-016, which kept GitHub out of the MVP.
+- **Status:** Accepted (2026-12-14) as an optional, off-by-default feature; verified only against a mocked GitHub. Extends DEC-016, which kept GitHub out of the MVP.
 - **Decision:** With `GITHUB_TOKEN` set (fine-grained, one repository, Contents + Pull requests write), an approved or applied patch can become a draft pull request through two calls: a read-only preview that re-applies the approved edits to GitHub's base files and requires the same diff SHA-256 as the approval, then a create call that needs a typed `owner/repo` and the diff hash. Writes: create ref, put file(s) on the new branch, create draft PR. Never merge, never write the base branch; failures delete only the new `ai-swe/` branch. Implemented with `httpx` (existing dependency) and the contents API, so no git binary or clone is needed.
 - **Rationale:** The risk in this feature is writing something the human did not review. Re-deriving the diff from GitHub's actual files and comparing hashes makes "what was approved" and "what is pushed" provably the same, and a preview plus typed confirmation keeps a human decision at the point of the external write (DEC-002).
 - **Consequences:** Only text files under 1 MB; the GitHub repository must match the uploaded ZIP closely enough for the hash to match; one commit per file; no fork PRs; the token is server-wide. Not yet exercised against the real GitHub API: do that first on a throwaway repository with a throwaway token.
