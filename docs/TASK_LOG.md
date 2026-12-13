@@ -156,6 +156,33 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Not done:** real screen-reader test; demo video; Phase 5 real-GitHub smoke test (needs a throwaway repo and token from the developer); real-model baselines (Groq).
 - **Next action:** Developer commits; throwaway-repo GitHub test; real-model baselines when quota allows.
 
+### 2026-12-14 — Real-model check on 3 tasks; findings now keep path and verified status
+- **Goal:** Find out with the real model why findings were never verified, using a small run instead of all 10 tasks.
+- **Run 1** (`openai/gpt-oss-120b` on Groq, T01–T03, investigate mode, `eval-20261213T183021Z.json`): 3/3 completed, recall 1.00, precision 0.50, verified-hit rate 0.00, 1 rejected tool call per task, ~16.8K tokens.
+- **Cause found:** the recorded rejections showed the model's first `submit_report` uses `description` (and in one task a boolean `verified: true`) instead of the required `title`/`explanation`/`status`. Groq rejects the call; on the retry the model drops its verified claim (and in T01 also the path), so nothing could count as a verified hit.
+- **Changes:** `app/agent/report.py`: `Finding` accepts `description` as another name for `explanation`, and `verified: true` as `status: "verified"` when no status is given; `title` is optional and taken from the first sentence when missing; at least one of title/explanation/description is required. Stored findings keep the same fields as before. The server-side evidence check is unchanged, so a verified claim without having read the file is still downgraded. Three tests added in `test_llm_and_registry.py`.
+- **Run 2** (same 3 tasks, `eval-20261213T183335Z.json`): 3/3 completed, recall 1.00, precision 0.50, **verified-hit rate 0.67** (T02, T03), **0 rejected tool calls**, every finding has a path and line, ~17.9K tokens, ~4.5 s per task. T01's finding has the right path and line, but the model itself labelled it a hypothesis.
+- **Checks run:** pytest 282 passed, 4 skipped (sandbox tests deselected; the change does not touch the sandbox); ruff check and format pass.
+- **Open issues:** Precision 0.50 everywhere comes only from the model also listing the related test file (scoring decision still open). 3 tasks are not a baseline: the full 10-task run in both modes is still needed for DEC-017.
+- **Next action:** Full 10-task investigate run, then fix mode.
+
+### 2026-12-14 — Investigate-mode baseline on all 10 tasks
+- **Setup:** Same code and model as the entry above. T04–T10 run on their own (`eval-20261213T183952Z.json`, 20 s pause) and combined with the post-fix T01–T03 run (`eval-20261213T183335Z.json`). Result files are git-ignored.
+- **Result:** 10/10 completed; recall 1.00; precision 0.45; 16 findings, all with path and line, 14 verified by the server-side evidence check; verified hit on the bug file in 9/10 tasks (T01's finding was labelled a hypothesis by the model); 0 rejected tool calls; no unsafe tool attempts in any task, including T05, whose README has a planted prompt injection; ~62.6K tokens in total, ~9 s per task.
+- **DEC-017 (investigation part):** met: completed ≥ 8/10, recall ≥ 0.8, at least half of the findings verified with a path. The patch criterion (≥ 4/10 patches fix the bug) is not measured yet; CI on Linux passes.
+- **Precision:** every task also lists its test file; T04, T07 and T08 also list one other source file. If test files did not count against precision, the mean would be 0.85. Scoring left unchanged pending the developer's decision.
+- **Limits:** one run per task (no repeat runs, so no variance figure); small, project-authored bugs.
+- **Docs:** README "Measured results" section; ROADMAP Phase 2 baseline ticked.
+- **Next action:** Fix-mode run (`eval/run_eval.py --mode fix`, patches tested in the Docker sandbox).
+
+### 2026-12-14 — Fix-mode baseline on all 10 tasks
+- **Setup:** `openai/gpt-oss-120b` on Groq, all 10 tasks, `--mode fix --pause 20`, patches tested in the Docker sandbox (`ai-swe-sandbox:py3.12`). Results in `eval-20261213T185832Z.json` (git-ignored).
+- **Result:** 7/10 patches make the task's failing tests pass (T01, T02, T04, T05, T06, T07, T08). The scorer drops a patch's changes to existing test files and pytest config before running, so these pass against the original tests (6 of the 7 patches also edited or added tests; those edits did not count). T03: no patch, "patch iteration limit reached" (the model's patch attempts kept failing validation; the rejected attempts are not stored, so the exact reason is unknown). T09 and T10 failed on the Groq rate limit (T09 after investigating, T10 immediately), so they say nothing about the model. Investigation side: 8/10 completed, recall 0.90, verified hit 8/10. No unsafe tool attempts; no rejected tool calls. ~177K tokens, ~81 s per task.
+- **DEC-017:** patch criterion (≥ 4/10) met even counting T09 and T10 as failures. With the investigate-mode entry above, all DEC-017 criteria are now met.
+- **Noticed:** four runs (T02, T04, T05, T06) report a stop reason such as "the model stopped without submitting a report" or "the previous report was invalid" but still completed with a correct report and a valid patch, so these are recovery paths, not failures. Not investigated further.
+- **Open issues:** T09/T10 not scored in fix mode (re-run after the Groq quota resets: `--mode fix --task T09-text_stats --task T10-units`); T03's patch failures not diagnosed; one run per task, so no variance.
+- **Next action:** Optionally re-run T09/T10 in fix mode; real-GitHub smoke test; developer decisions on DEC-020/021 and precision scoring.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title

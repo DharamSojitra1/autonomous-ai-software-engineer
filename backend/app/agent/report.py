@@ -3,16 +3,28 @@
 from pathlib import PurePosixPath
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 REPORT_TOOL_NAME = "submit_report"
+TITLE_MAX = 200
 
 
 class Finding(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    title: str = Field(min_length=1, max_length=200)
-    explanation: str = Field(min_length=1, max_length=2_000)
+    # The provider checks tool arguments against this JSON schema and rejects the
+    # call on any mismatch. Real runs showed the model writing `description` and a
+    # boolean `verified` instead of `title`/`explanation`/`status`, and dropping its
+    # verified claim on the retry. Both spellings are accepted here and normalized
+    # below; the server-side evidence check still decides what stays verified.
+    title: str | None = Field(default=None, max_length=TITLE_MAX)
+    explanation: str | None = Field(default=None, max_length=2_000)
+    description: str | None = Field(
+        default=None, max_length=2_000, description="Alternative name for explanation."
+    )
+    verified: bool | None = Field(
+        default=None, description="Alternative to status: true means 'verified'."
+    )
     path: str | None = Field(
         default=None,
         max_length=1024,
@@ -32,6 +44,33 @@ class Finding(BaseModel):
         max_length=1_000,
         description="Optional short quote of the code that shows the problem.",
     )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _status_from_verified(cls, data: Any) -> Any:
+        # Only when `status` is absent: an explicit status always wins.
+        if isinstance(data, dict) and "status" not in data and data.get("verified") is True:
+            data = {**data, "status": "verified"}
+        return data
+
+    @model_validator(mode="after")
+    def _normalize(self) -> "Finding":
+        explanation = (self.explanation or self.description or "").strip()
+        title = (self.title or "").strip()
+        if not explanation and not title:
+            raise ValueError("A finding needs a title, an explanation or a description.")
+        if not title:
+            first = explanation.split("\n", 1)[0].split(". ", 1)[0].strip()
+            title = first if len(first) <= TITLE_MAX else first[: TITLE_MAX - 1] + "…"
+        self.title = title
+        self.explanation = explanation or title
+        self.description = None
+        self.verified = None
+        return self
+
+    def as_dict(self) -> dict[str, Any]:
+        """The normalized finding, without the alternative input fields."""
+        return self.model_dump(exclude={"description", "verified"})
 
 
 class InvestigationReport(BaseModel):
@@ -82,7 +121,7 @@ def verify_report(
     findings: list[dict[str, Any]] = []
 
     for finding in report.findings:
-        item = finding.model_dump()
+        item = finding.as_dict()
         if item["path"]:
             item["path"] = normalize_path(item["path"])
         if finding.status == "verified" and (

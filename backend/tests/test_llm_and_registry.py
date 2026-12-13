@@ -230,6 +230,73 @@ def test_finding_status_defaults_to_hypothesis_and_evidence_is_accepted():
     assert report.findings[0].evidence == "return a - b"
 
 
+def test_finding_accepts_the_shape_the_real_model_sends():
+    """Shapes taken from rejected tool calls in the 2026-12-13 Groq run."""
+    from app.agent.report import Finding, InvestigationReport, verify_report
+
+    report = InvestigationReport.model_validate(
+        {
+            "summary": "s",
+            "findings": [
+                {
+                    "path": "stats/mean.py",
+                    "start_line": 5,
+                    "description": "mean() divides by len - 1. It should use len.",
+                    "verified": True,
+                },
+                {"path": "a.py", "description": "Missing lower().", "status": "verified"},
+                {"path": "b.py", "description": "Maybe.", "verified": False},
+            ],
+        }
+    )
+    first, second, third = report.findings
+    assert first.status == "verified"
+    assert first.title == "mean() divides by len - 1"
+    assert first.explanation == "mean() divides by len - 1. It should use len."
+    assert second.status == "verified" and second.title == "Missing lower()."
+    assert third.status == "hypothesis"
+    # An explicit status wins over the boolean.
+    assert Finding.model_validate(
+        {"title": "t", "status": "hypothesis", "verified": True}
+    ).status == ("hypothesis")
+
+    checked = verify_report(
+        report, evidence_paths={"stats/mean.py"}, workspace_files={"stats/mean.py", "a.py", "b.py"}
+    )
+    out = checked["findings"]
+    assert set(out[0]) == {
+        "title",
+        "explanation",
+        "path",
+        "start_line",
+        "end_line",
+        "status",
+        "evidence",
+    }
+    assert out[0]["status"] == "verified"
+    # Claimed verified without reading the file: still downgraded by the server.
+    assert out[1]["status"] == "hypothesis"
+
+
+def test_finding_needs_some_text():
+    from pydantic import ValidationError
+
+    from app.agent.report import Finding
+
+    with pytest.raises(ValidationError):
+        Finding.model_validate({"path": "a.py", "status": "verified"})
+
+
+def test_report_schema_sent_to_provider_allows_both_spellings():
+    from app.agent.report import report_tool_schema
+
+    schema = report_tool_schema()["function"]["parameters"]
+    finding = schema["$defs"]["Finding"]
+    assert "required" not in finding or not finding["required"]
+    assert {"description", "verified", "title", "explanation"} <= set(finding["properties"])
+    assert finding.get("additionalProperties") is False
+
+
 def test_rejections_are_recorded_with_what_the_model_sent(monkeypatch, caplog):
     client = FlakyClient([BadRequestError()])
     model = groq_with(monkeypatch, client)

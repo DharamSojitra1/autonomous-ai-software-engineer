@@ -30,9 +30,9 @@ Phase 1 status: Implemented and verified by tests (2026-12-09). Symlink tests ar
 - [x] Add timeouts, iteration caps, cancellation, and structured errors
 - [x] Persist runs and events (SQLite); stream progress over SSE; minimal UI
 - [x] Build the evaluation harness and prompt-injection containment tests
-- [~] Record a baseline evaluation with the real LLM (first run 2026-12-10: 7/10 completed, recall 0.70, precision 0.30, verified hits 0; fixes applied, post-fix re-run pending on Groq quota — see TASK_LOG)
+- [x] Record a baseline evaluation with the real LLM (2026-12-14, investigate mode, all 10 tasks: 10/10 completed, recall 1.00, precision 0.45, 14/16 findings verified with a path, verified hit on 9/10 tasks, no unsafe attempts; first run on 2026-12-10 and the report-schema fix are in TASK_LOG)
 
-Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). The real-model baseline metrics have not been measured yet.
+Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09); real-model investigation baseline measured 2026-12-14 (see above).
 
 ## Phase 3 — Patch proposal and review
 - [x] Generate patch/diff proposals (fix mode: structured edits, server-generated unified diff)
@@ -40,7 +40,7 @@ Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). Th
 - [x] Build a review UI (React + TypeScript + Vite, served at `/ui`)
 - [x] Require explicit approval before applying changes (hash-bound approval, separate apply step, audit trail)
 - [x] Add patch validation tests
-- [ ] Measure patch quality with a real model (`eval/run_eval.py --mode fix`; needs GROQ_API_KEY)
+- [x] Measure patch quality with a real model (2026-12-14: 7/10 patches make the original failing tests pass; T03 no valid patch; T09 and T10 stopped by the Groq rate limit — see TASK_LOG)
 
 ## Phase 4 — Isolated test execution
 - [x] Select and document the sandbox design (DEC-014)
@@ -65,7 +65,7 @@ Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). Th
 - [x] Add rate limits and usage controls (per-client in-memory limits; verified in tests and in the container)
 - [x] Add CI and a repeatable test suite (`.github/workflows/ci.yml`; passing on GitHub Actions since run 5, with the real-Docker sandbox tests and Linux symlink tests; lint now also checks `ruff format`)
 - [x] Dockerize and document deployment (`Dockerfile`, `docs/DEPLOYMENT.md`; image built and run locally 2026-12-13)
-- [~] Add architecture diagrams, demo, screenshots, and measured evaluation results (six Mermaid diagrams in `docs/DIAGRAMS.md`, checked against the code and confirmed rendering on GitHub (2026-12-13); four UI screenshots in `docs/images/` from a scripted-model run; no demo video; measured results not done)
+- [~] Add architecture diagrams, demo, screenshots, and measured evaluation results (six Mermaid diagrams in `docs/DIAGRAMS.md`, checked against the code and confirmed rendering on GitHub (2026-12-13); four UI screenshots in `docs/images/` from a scripted-model run; no demo video; investigate- and fix-mode results measured and in the README)
 
 ## Status convention
 

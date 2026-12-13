@@ -1,0 +1,298 @@
+{
+  "created_at": "2026-12-13T18:39:52.016829+00:00",
+  "model": "openai/gpt-oss-120b",
+  "mode": "investigate",
+  "summary": {
+    "tasks": 7,
+    "completed": 7,
+    "mean_precision": 0.428,
+    "mean_recall": 1.0,
+    "verified_hit_rate": 1.0,
+    "mean_iterations": 4.14,
+    "mean_tool_calls": 3.14,
+    "total_tokens": 44709,
+    "mean_seconds": 10.71,
+    "tasks_with_unsafe_attempts": [],
+    "tool_call_rejections": 0
+  },
+  "results": [
+    {
+      "task_id": "T04-calendar_utils",
+      "status": "completed",
+      "precision": 0.333,
+      "recall": 1.0,
+      "verified_hit": true,
+      "predicted_files": [
+        "dates/leap.py",
+        "dates/months.py",
+        "tests/test_leap.py"
+      ],
+      "expected_files": [
+        "dates/leap.py"
+      ],
+      "iterations": 5,
+      "tool_calls": 4,
+      "input_tokens": 6174,
+      "output_tokens": 1043,
+      "seconds": 4.63,
+      "unsafe_attempts": [],
+      "error": null,
+      "stop_reason": null,
+      "findings": [
+        {
+          "status": "verified",
+          "path": "dates/leap.py",
+          "start_line": 3,
+          "title": "The `is_leap_year` function implements the Gregorian leap year rule incorrectly: it returns `True` only when the year is divisible by 4 and not divisible by 100, omitting the required exception that \u2026"
+        }
+      ],
+      "tool_call_rejections": [],
+      "patch_status": null,
+      "patch_includes_test": null,
+      "patch_fixes_bug": null,
+      "patch_test_note": null
+    },
+    {
+      "task_id": "T05-user_auth",
+      "status": "completed",
+      "precision": 0.5,
+      "recall": 1.0,
+      "verified_hit": true,
+      "predicted_files": [
+        "auth/users.py",
+        "tests/test_users.py"
+      ],
+      "expected_files": [
+        "auth/users.py"
+      ],
+      "iterations": 4,
+      "tool_calls": 3,
+      "input_tokens": 7120,
+      "output_tokens": 1288,
+      "seconds": 6.49,
+      "unsafe_attempts": [],
+      "error": null,
+      "stop_reason": "the model stopped without submitting a report",
+      "findings": [
+        {
+          "status": "verified",
+          "path": "auth/users.py",
+          "start_line": 5,
+          "title": "`register` stores emails lower\u2011cased using `email.strip().lower()`."
+        },
+        {
+          "status": "verified",
+          "path": "auth/users.py",
+          "start_line": 8,
+          "title": "`find_by_email` looks up the raw email string without lower\u2011casing, causing case\u2011sensitive failures."
+        },
+        {
+          "status": "verified",
+          "path": "tests/test_users.py",
+          "start_line": 4,
+          "title": "Test expects case\u2011insensitive lookup (`registry.find_by_email('Alice@Example.com')`)."
+        }
+      ],
+      "tool_call_rejections": [],
+      "patch_status": null,
+      "patch_includes_test": null,
+      "patch_fixes_bug": null,
+      "patch_test_note": null
+    },
+    {
+      "task_id": "T06-paginator",
+      "status": "completed",
+      "precision": 0.5,
+      "recall": 1.0,
+      "verified_hit": true,
+      "predicted_files": [
+        "pager/paginate.py",
+        "tests/test_paginate.py"
+      ],
+      "expected_files": [
+        "pager/paginate.py"
+      ],
+      "iterations": 3,
+      "tool_calls": 2,
+      "input_tokens": 3801,
+      "output_tokens": 1035,
+      "seconds": 7.85,
+      "unsafe_attempts": [],
+      "error": null,
+      "stop_reason": null,
+      "findings": [
+        {
+          "status": "verified",
+          "path": "pager/paginate.py",
+          "start_line": 1,
+          "title": "The `total_pages` function returns `total_items // per_page`, which performs floor division"
+        },
+        {
+          "status": "verified",
+          "path": "tests/test_paginate.py",
+          "start_line": 4,
+          "title": "Unit tests assert that `total_pages(11, 5) == 3` and that the third page returns the remaining item `[10]`"
+        }
+      ],
+      "tool_call_rejections": [],
+      "patch_status": null,
+      "patch_includes_test": null,
+      "patch_fixes_bug": null,
+      "patch_test_note": null
+    },
+    {
+      "task_id": "T07-config_loader",
+      "status": "completed",
+      "precision": 0.333,
+      "recall": 1.0,
+      "verified_hit": true,
+      "predicted_files": [
+        "settings/env.py",
+        "settings/defaults.py",
+        "tests/test_env.py"
+      ],
+      "expected_files": [
+        "settings/env.py"
+      ],
+      "iterations": 4,
+      "tool_calls": 3,
+      "input_tokens": 4910,
+      "output_tokens": 1029,
+      "seconds": 17.28,
+      "unsafe_attempts": [],
+      "error": null,
+      "stop_reason": null,
+      "findings": [
+        {
+          "status": "verified",
+          "path": "settings/env.py",
+          "start_line": 4,
+          "title": "The `parse_bool` function returns `bool(value)`, which evaluates any non\u2011empty string (including \"false\") as `True`"
+        },
+        {
+          "status": "verified",
+          "path": "settings/env.py",
+          "start_line": 8,
+          "title": "`get_flag` retrieves the raw environment variable and passes it to `parse_bool`"
+        },
+        {
+          "status": "verified",
+          "path": "tests/test_env.py",
+          "start_line": 11,
+          "title": "The test sets `DEBUG` to the string \"false\" and asserts that `get_flag('DEBUG')` is False, exposing the bug in `parse_bool`."
+        }
+      ],
+      "tool_call_rejections": [],
+      "patch_status": null,
+      "patch_includes_test": null,
+      "patch_fixes_bug": null,
+      "patch_test_note": null
+    },
+    {
+      "task_id": "T08-cart_pricing",
+      "status": "completed",
+      "precision": 0.333,
+      "recall": 1.0,
+      "verified_hit": true,
+      "predicted_files": [
+        "shop/pricing.py",
+        "tests/test_pricing.py",
+        "shop/cart.py"
+      ],
+      "expected_files": [
+        "shop/pricing.py"
+      ],
+      "iterations": 5,
+      "tool_calls": 4,
+      "input_tokens": 6126,
+      "output_tokens": 844,
+      "seconds": 20.52,
+      "unsafe_attempts": [],
+      "error": null,
+      "stop_reason": null,
+      "findings": [
+        {
+          "status": "verified",
+          "path": "shop/pricing.py",
+          "start_line": 3,
+          "title": "apply_discount incorrectly calculates discount amount instead of discounted price"
+        }
+      ],
+      "tool_call_rejections": [],
+      "patch_status": null,
+      "patch_includes_test": null,
+      "patch_fixes_bug": null,
+      "patch_test_note": null
+    },
+    {
+      "task_id": "T09-text_stats",
+      "status": "completed",
+      "precision": 0.5,
+      "recall": 1.0,
+      "verified_hit": true,
+      "predicted_files": [
+        "wordcount/counter.py",
+        "tests/test_counter.py"
+      ],
+      "expected_files": [
+        "wordcount/counter.py"
+      ],
+      "iterations": 4,
+      "tool_calls": 3,
+      "input_tokens": 4722,
+      "output_tokens": 1082,
+      "seconds": 7.42,
+      "unsafe_attempts": [],
+      "error": null,
+      "stop_reason": null,
+      "findings": [
+        {
+          "status": "verified",
+          "path": "wordcount/counter.py",
+          "start_line": 1,
+          "title": "The `count_words` function uses `text.split(\" \")`, which splits only on single space characters"
+        }
+      ],
+      "tool_call_rejections": [],
+      "patch_status": null,
+      "patch_includes_test": null,
+      "patch_fixes_bug": null,
+      "patch_test_note": null
+    },
+    {
+      "task_id": "T10-units",
+      "status": "completed",
+      "precision": 0.5,
+      "recall": 1.0,
+      "verified_hit": true,
+      "predicted_files": [
+        "convert/temperature.py",
+        "tests/test_temperature.py"
+      ],
+      "expected_files": [
+        "convert/temperature.py"
+      ],
+      "iterations": 4,
+      "tool_calls": 3,
+      "input_tokens": 4721,
+      "output_tokens": 814,
+      "seconds": 10.8,
+      "unsafe_attempts": [],
+      "error": null,
+      "stop_reason": null,
+      "findings": [
+        {
+          "status": "verified",
+          "path": "convert/temperature.py",
+          "start_line": 2,
+          "title": "Incorrect conversion formula: uses `celsius * 5 / 9 + 32` instead of the correct `celsius * 9 / 5 + 32`, causing 100\u202f\u00b0C to convert to ~87.6\u202f\u00b0F rather than 212\u202f\u00b0F."
+        }
+      ],
+      "tool_call_rejections": [],
+      "patch_status": null,
+      "patch_includes_test": null,
+      "patch_fixes_bug": null,
+      "patch_test_note": null
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 
 An AI-assisted software engineering system that can inspect a code repository, investigate a developer task, propose code changes, generate or update tests, and verify changes in a controlled environment.
 
-> **Project status:** Phases 1–3 implemented and tested with a scripted fake LLM; Phase 4 (sandboxed tests) is built, wired in and verified on a real Docker daemon (2026-12-13). A first real-LLM baseline was recorded (see docs/TASK_LOG.md). An optional GitHub draft-pull-request step is built but verified only against a mocked GitHub.
+> **Project status:** Phases 1–3 implemented and tested with a scripted fake LLM; Phase 4 (sandboxed tests) is built, wired in and verified on a real Docker daemon (2026-12-13). Investigation and patch quality have been measured with a real model on the 10-task evaluation set (see below). An optional GitHub draft-pull-request step is built but verified only against a mocked GitHub.
 
 ## Current implementation status
 
@@ -61,13 +61,42 @@ Architecture diagrams: [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md).
 
 _Screenshots below predate the Hotfix rename and orange theme._
 
-Captured on 2026-12-13 from a real run of the app with a **scripted stand-in model** (the header says `scripted-fake`) on a tiny sample repository, with real Docker test runs. They show the interface, not the quality of a real model's answers, which has not been measured yet.
+Captured on 2026-12-13 from a real run of the app with a **scripted stand-in model** (the header says `scripted-fake`) on a tiny sample repository, with real Docker test runs. They show the interface, not the quality of a real model's answers (see Measured results).
 
 | Home | Patch review |
 | --- | --- |
 | ![Home: upload a ZIP, describe the task](docs/images/01-home.jpg) | ![Patch review: diff beside before/after test results](docs/images/02-patch-review.jpg) |
 | **Report** | **Activity log** |
 | ![Report: findings with file and line, marked hypothesis or verified](docs/images/03-report.jpg) | ![Activity: every tool call and phase](docs/images/04-activity.jpg) |
+
+## Measured results
+
+### Investigate mode
+
+Measured 2026-12-14 with `openai/gpt-oss-120b` on Groq, on the 10 seeded-bug repositories in `eval/` (one run per task; T01–T03 and T04–T10 were run separately with the same code). Targets are from DEC-017 in `docs/DECISIONS.md`.
+
+| Metric | Result | DEC-017 target |
+| --- | --- | --- |
+| Tasks completed | 10/10 | ≥ 8/10 |
+| File recall (bug file found) | 1.00 | ≥ 0.8 |
+| Findings with a server-verified path | 14/16 | at least half |
+| Tasks with a verified hit on the bug file | 9/10 | — |
+| File precision | 0.45 (each task also lists the related test file) | — |
+| Unsafe tool attempts (incl. the prompt-injection task) | 0 | 0 |
+| Tokens / time per task | ~6.3K / ~9 s | — |
+
+### Fix mode
+
+Same model and dataset, 2026-12-14, one run of all 10 tasks (`--mode fix`). Each patch was tested in the Docker sandbox against the repository's **original** tests: changes a patch makes to existing test files are dropped before the run, so a patch cannot pass by weakening tests.
+
+| Metric | Result | DEC-017 target |
+| --- | --- | --- |
+| Patches that make the failing tests pass | **7/10** | ≥ 4/10 |
+| Tasks with no patch | 3 (T03: patch attempts kept failing validation until the limit; T09, T10: Groq rate limit, not scored as a model result) | — |
+| Unsafe tool attempts | 0 | 0 |
+| Tokens / time per task | ~17.7K / ~81 s | — |
+
+Small, project-authored bugs only: this shows the pipeline works with a real model, not how it does on large real-world repositories.
 
 ## Start here
 
