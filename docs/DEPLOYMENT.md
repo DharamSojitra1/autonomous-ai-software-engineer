@@ -44,6 +44,18 @@ $env:AUTH_API_KEYS = "alice:<long random key>,bob:<another long random key>"
 - Login attempts are limited to 10 per minute per client address. Serve it over HTTPS (for example behind a reverse proxy) so keys and cookies are not sent in clear text; the cookie is marked `Secure` automatically when the request arrives over HTTPS.
 - Everyone with a key can see and act on every run and workspace: there are no per-user permissions or tenant separation.
 
+## GitHub pull requests (optional)
+
+Off unless `GITHUB_TOKEN` is set. The UI then shows a "Pull request" section on approved or applied patches.
+
+1. Create a **fine-grained personal access token** limited to **one repository** with only *Contents: read and write* and *Pull requests: read and write*. Do not use a classic token or an organization-wide one. Give it a short expiry.
+2. Set it on the server only (`GITHUB_TOKEN`, preferably from an env file or secret store). It is never logged, stored in the database, returned by the API or sent to the browser; `GET /api/v1/github/status` returns only `{"configured": true|false}`.
+3. In the patch review, enter owner, repository and base branch and press **Preview**. This is read-only: the server downloads the files the patch touches from the base branch, re-applies the approved edits with the same validator used at review time, and **refuses unless the result is byte-for-byte the diff you approved** (same SHA-256). If the base branch moved or differs from the ZIP you uploaded, you get an explanation instead of a PR.
+4. To create it, type `owner/repo` to confirm. The server re-checks everything, creates a new branch `ai-swe/patch-<id>-<hash>`, commits the approved files to it (one commit per file, using GitHub's contents API so file modes are preserved) and opens a **draft** pull request whose description includes the changed files, validation warnings and the sandbox before/after test results (or says tests were not run).
+5. Nothing is ever merged, and the base branch is never written to. If a step fails after the branch exists, the app deletes only that new branch (it refuses to delete anything outside the `ai-swe/` prefix) and tells you if it could not.
+
+Limits: one pull request per patch per repository; files must be UTF-8 text under 1 MB; text files only; no fork-based PRs (the token needs push access to the repository); GitHub Enterprise works if `GITHUB_API_URL` is set to an https URL. Everyone with an access key (or anyone, if authentication is off) can use the server's token, so enable authentication before configuring a token.
+
 ## Metrics
 
 `GET /api/v1/metrics` returns Prometheus text. It is under the API prefix, so authentication (use the Bearer header) and rate limits apply. Series: `ai_swe_http_requests_total` and `ai_swe_http_request_duration_seconds` (by method, route template and status; concrete paths and ids are never labels), `ai_swe_rate_limited_total`, `ai_swe_auth_failures_total`, `ai_swe_sandbox_runs_total` (by phase and outcome, including `not_run`), and `ai_swe_runs` / `ai_swe_patches` gauges read from the database when scraped. Counters live in memory and reset on restart. There is no tracing.
@@ -58,6 +70,8 @@ All settings come from environment variables (or `backend/.env`); names are the 
 | `LOG_LEVEL` | `INFO` | Standard level name |
 | `RATE_LIMIT_PER_MINUTE` | `300` | Per client address, all `/api` requests (0 disables) |
 | `RATE_LIMIT_WRITE_PER_MINUTE` | `30` | Per client address, POST/PUT/PATCH/DELETE (0 disables) |
+| `GITHUB_TOKEN` | unset | Fine-grained token; turns the GitHub step on |
+| `GITHUB_API_URL` | `https://api.github.com` | https only |
 | `AUTH_API_KEYS` | unset | `name:key,...` turns authentication on |
 | `AUTH_SESSION_HOURS` | `12` | Browser session lifetime |
 | `WORKSPACE_TTL_HOURS` | `24` | Uploaded workspaces expire after this long |

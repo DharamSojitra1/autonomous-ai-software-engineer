@@ -142,6 +142,13 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Not done:** Phase 5 (GitHub, out of the MVP by DEC-016); tracing; per-user permissions; real-model baselines (Groq quota); CI run (needs a push); mobile/screen-reader checks; `ruff format`; a demo video; Mermaid render check.
 - **Next action:** Real-model baselines when quota allows; push to run CI; decide whether to build Phase 5.
 
+### 2026-12-13 — Phase 5: optional GitHub draft pull requests
+- **Goal:** Build the GitHub workflow with human approval at every external write, without touching the real GitHub.
+- **Changes:** `services/github_service.py` (allowlisted REST client over `httpx`, preview, create, cleanup), `api/routes/github.py`, `pull_requests` table, schemas, DEC-022; UI `PullRequestPanel` (hidden unless the server has a token; preview, typed `owner/repo` confirmation, link to the draft PR); docs (`DEPLOYMENT.md` token setup, `SECURITY.md`, roadmap, diagrams). Design: the preview re-applies the approved edits to GitHub's base files and must produce the same diff SHA-256 as the approval; create writes only a new `ai-swe/` branch and opens a DRAFT; no merge code; failures delete only the new branch. No new dependencies.
+- **Checks run:** backend `tests/test_github.py` 28 passed against a stateful fake GitHub (read-only preview, status gating, base drift, missing permission, unsafe identifiers never reaching GitHub, exact write sequence, no merge/PATCH/DELETE on success, midway failure cleanup, duplicate PR refused, token never in responses or logs, auth + actor); frontend Vitest 45 passed, `tsc -b` and `vite build`; browser with the real backend and a fake GitHub transport: panel absent until approval, preview, wrong confirmation keeps the button disabled, create, link, audit entry; the fake's log showed only GETs for the preview and then exactly one ref POST, one file PUT and one pulls POST.
+- **Not done:** never run against the real GitHub API (do it first on a throwaway repo with a throwaway token); no fork PRs; one commit per file; text files under 1 MB only.
+- **Next action:** Real-GitHub smoke test with a throwaway repo, real-model baselines when Groq quota allows, push to run CI.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title

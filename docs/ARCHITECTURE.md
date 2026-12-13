@@ -2,7 +2,7 @@
 
 ## Status
 
-The implementation covers the FastAPI edge, workspaces and safe ZIP ingestion, read-only repository tools, the read-only LangGraph investigation agent, SQLite run persistence, SSE streaming, and a minimal UI. Fix-mode patch proposal, validation, hash-bound approval, apply and audit (Phase 3) and the React UI are implemented. Sandbox execution and GitHub integration are not.
+The implementation covers the FastAPI edge, workspaces and safe ZIP ingestion, read-only repository tools, the read-only LangGraph investigation agent, SQLite run persistence, SSE streaming, and a minimal UI. Fix-mode patch proposal, validation, hash-bound approval, apply and audit (Phase 3) and the React UI are implemented. Sandbox execution (Docker) and an optional GitHub draft-PR step (`services/github_service.py`, verified with a mocked GitHub only) are implemented.
 
 Rendered diagrams of the implemented system (overview, agent graph, fix-mode sequence, patch lifecycle, sandbox boundary, data model) are in [`DIAGRAMS.md`](DIAGRAMS.md).
 

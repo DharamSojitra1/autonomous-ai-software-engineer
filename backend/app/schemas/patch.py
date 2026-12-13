@@ -74,3 +74,57 @@ class PatchTestRunOut(BaseModel):
     reason: str | None
     seconds: float
     created_at: str
+
+
+class PullRequestTarget(BaseModel):
+    """Where a pull request would go. Validated again server-side before any GitHub call."""
+
+    owner: str = Field(min_length=1, max_length=39)
+    repo: str = Field(min_length=1, max_length=100)
+    base_branch: str = Field(min_length=1, max_length=200)
+
+
+class PullRequestCreate(PullRequestTarget):
+    confirm_repo: str = Field(min_length=1, max_length=140, description="Must equal owner/repo.")
+    confirm_diff_sha256: str = Field(min_length=64, max_length=64, description="The approved diff hash.")
+
+
+class PullRequestPlanFile(BaseModel):
+    path: str
+    change: str
+    additions: int
+    deletions: int
+
+
+class PullRequestPreview(BaseModel):
+    owner: str
+    repo: str
+    base_branch: str
+    base_sha: str
+    branch: str
+    title: str
+    body: str
+    draft: bool
+    files: list[PullRequestPlanFile]
+    diff_matches: bool
+    diff_sha256: str
+    errors: list[str]
+    ok: bool
+
+
+class PullRequestOut(BaseModel):
+    id: int
+    patch_id: str
+    owner: str
+    repo: str
+    base_branch: str
+    branch: str
+    number: int
+    url: str
+    draft: bool
+    actor: str
+    created_at: str
+
+
+class GitHubStatus(BaseModel):
+    configured: bool

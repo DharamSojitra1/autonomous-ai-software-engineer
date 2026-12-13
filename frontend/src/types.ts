@@ -118,3 +118,33 @@ export interface SessionInfo {
   authenticated: boolean;
   user: string | null;
 }
+
+export interface PullRequestTarget {
+  owner: string;
+  repo: string;
+  base_branch: string;
+}
+
+export interface PullRequestPreview extends PullRequestTarget {
+  base_sha: string;
+  branch: string;
+  title: string;
+  body: string;
+  draft: boolean;
+  files: { path: string; change: string; additions: number; deletions: number }[];
+  diff_matches: boolean;
+  diff_sha256: string;
+  errors: string[];
+  ok: boolean;
+}
+
+export interface PullRequestRecord extends PullRequestTarget {
+  id: number;
+  patch_id: string;
+  branch: string;
+  number: number;
+  url: string;
+  draft: boolean;
+  actor: string;
+  created_at: string;
+}

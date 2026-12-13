@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi_swagger_ui_theme import setup_swagger_ui_theme
 
 from app.api.routes.auth import router as auth_router
+from app.api.routes.github import router as github_router
 from app.api.routes.health import router as health_router
 from app.api.routes.metrics import router as metrics_router
 from app.api.routes.patches import router as patches_router
@@ -85,6 +86,7 @@ app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(workspaces_router, prefix=settings.api_v1_prefix)
 app.include_router(runs_router, prefix=settings.api_v1_prefix)
 app.include_router(patches_router, prefix=settings.api_v1_prefix)
+app.include_router(github_router, prefix=settings.api_v1_prefix)
 app.include_router(metrics_router, prefix=settings.api_v1_prefix)
 
 # The React app (frontend/) is built into frontend/dist and served at /ui.

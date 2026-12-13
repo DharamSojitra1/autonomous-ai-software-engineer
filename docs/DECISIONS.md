@@ -135,3 +135,9 @@ Record significant decisions with status and rationale. Do not treat proposed op
 - **Rationale:** Enough operational visibility for a single-process deployment without a new dependency; labels are low-cardinality by construction.
 - **Consequence:** Per-process, reset on restart. Revisit with a client library or OpenTelemetry if the deployment grows.
 
+## DEC-022 — Optional GitHub draft pull requests (Phase 5)
+- **Status:** Implemented against a mocked GitHub; awaiting developer confirmation. Extends DEC-016, which kept GitHub out of the MVP.
+- **Decision:** With `GITHUB_TOKEN` set (fine-grained, one repository, Contents + Pull requests write), an approved or applied patch can become a draft pull request through two calls: a read-only preview that re-applies the approved edits to GitHub's base files and requires the same diff SHA-256 as the approval, then a create call that needs a typed `owner/repo` and the diff hash. Writes: create ref, put file(s) on the new branch, create draft PR. Never merge, never write the base branch; failures delete only the new `ai-swe/` branch. Implemented with `httpx` (existing dependency) and the contents API, so no git binary or clone is needed.
+- **Rationale:** The risk in this feature is writing something the human did not review. Re-deriving the diff from GitHub's actual files and comparing hashes makes "what was approved" and "what is pushed" provably the same, and a preview plus typed confirmation keeps a human decision at the point of the external write (DEC-002).
+- **Consequences:** Only text files under 1 MB; the GitHub repository must match the uploaded ZIP closely enough for the hash to match; one commit per file; no fork PRs; the token is server-wide. Not yet exercised against the real GitHub API: do that first on a throwaway repository with a throwaway token.
+

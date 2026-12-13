@@ -22,6 +22,8 @@ These controls are covered by repository tests in backend/tests/, and pass local
 - Data flow: requested (redacted) repository content is sent to the LLM provider (DEC-009).
 - Patches (Phase 3): proposals are validated in memory and never write to the workspace. Edits must stay inside the workspace and may not touch protected paths (`.git/`, `.env*`, ignored directories), symlinked paths, binary files, or contain redaction markers. Approval must carry the SHA-256 of the reviewed diff; apply re-validates and refuses if the diff or the base files changed (patch becomes `stale`), and refuses while a run is active on the workspace. Writes are atomic with rollback. All decisions are in `patch_audit` (actor `local-user` until authentication exists). The diff shown in the UI is redacted; the hash covers the raw diff.
 
+- GitHub pull requests (Phase 5, DEC-022): off unless a token is configured; the PR must contain exactly the approved diff (re-derived from GitHub's base files and compared by SHA-256), creation needs a typed `owner/repo` confirmation, writes go only to a new `ai-swe/` branch, the PR is always a draft, no merge code exists, and failures delete only the new branch. Only a small allowlist of GitHub calls is implemented, the API URL must be https, identifiers are validated before any request, and tokens are never logged, stored or returned. Verified with a mocked GitHub only; it has not been run against the real GitHub API.
+
 ## Security gaps still requiring implementation
 
 - The test sandbox (DEC-014) is wired into fix-mode runs, the API and the review UI, and was verified on a real Docker daemon on 2026-12-13 (network blocked, read-only repository, no host secrets, timeout, output cap, fork-bomb limit). Without a working Docker, no repository or patch code is executed anywhere: tests are recorded as not run with the reason (there is no host fallback). The CI workflow has not run yet.
@@ -41,7 +43,7 @@ These controls are covered by repository tests in backend/tests/, and pass local
 - Secret discovery and accidental transmission of credentials or private code.
 - Malicious build scripts, package lifecycle scripts, tests, or dependencies.
 - Destructive commands and unintended file changes.
-- Unauthorized GitHub writes or excessive repository permissions.
+- Unauthorized GitHub writes or excessive repository permissions (mitigated by the controls above; the server's token is shared by every user of the server).
 - Denial of service through huge repositories, long-running commands, large output, or agent loops.
 - Sensitive data leaking into logs, traces, model prompts, or evaluation datasets.
 

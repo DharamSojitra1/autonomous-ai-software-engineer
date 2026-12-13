@@ -5,6 +5,7 @@ import { gsap, useGSAP, whenMotionAllowed } from "../motion";
 import type { AuditEntry, Patch, PatchDiff, PatchTestRun } from "../types";
 import { DiffViewer } from "./DiffViewer";
 import { Icon, type IconName } from "./Icon";
+import { PullRequestPanel } from "./PullRequestPanel";
 import { TestResults } from "./TestResults";
 
 interface Props {
@@ -203,6 +204,10 @@ export function PatchReview({ patch: initial, api = defaultApi, onChange }: Prop
                 {diff.redactions > 0 && " The file contains the exact code, including the values hidden in this view."}
               </p>
             </section>
+          )}
+
+          {(patch.status === "approved" || patch.status === "applied") && (
+            <PullRequestPanel patchId={patch.id} diffSha256={patch.diff_sha256} api={api} onCreated={refreshAudit} />
           )}
 
           {audit.length > 0 && (

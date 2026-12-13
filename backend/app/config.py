@@ -46,6 +46,12 @@ class Settings(BaseSettings):
     auth_api_keys: SecretStr | None = None
     auth_session_hours: int = 12
 
+    # Optional GitHub pull requests (Phase 5). Off unless a token is set. Use a fine-grained token
+    # for ONE repository with only Contents + Pull requests read/write. Never logged or returned.
+    github_token: SecretStr | None = None
+    github_api_url: str = "https://api.github.com"
+    github_branch_prefix: str = "ai-swe/"
+
     # Persistence (run history). SQLite file; created on first use.
     database_path: Path = Path(__file__).resolve().parents[2] / "data" / "app.db"
 

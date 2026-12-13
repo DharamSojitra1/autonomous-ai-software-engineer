@@ -52,11 +52,12 @@ Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). Th
 - [x] Wire test runs into the agent/run flow, API and UI (before/after tests for a proposed patch; verified end to end on Docker with the scripted model, 2026-12-13)
 
 ## Phase 5 — Optional GitHub workflow
-- [ ] Choose least-privilege GitHub authentication
-- [ ] Create a branch only with user approval
-- [ ] Push approved changes only with user approval
-- [ ] Prepare a pull request and include test results
-- [ ] Keep merge decisions with the user
+- [x] Choose least-privilege GitHub authentication (fine-grained token, one repository, Contents + Pull requests; DEC-022)
+- [x] Create a branch only with user approval (approved patch + typed owner/repo confirmation)
+- [x] Push approved changes only with user approval (exact approved diff, verified by SHA-256)
+- [x] Prepare a pull request and include test results (draft PR; body lists sandbox before/after results or "not run")
+- [x] Keep merge decisions with the user (no merge code exists)
+- [ ] Verify against the real GitHub API on a throwaway repository (only a mocked GitHub has been used)
 
 ## Phase 6 — Production and portfolio polish
 - [x] Add authentication if required by the deployment model (optional API keys + browser sessions, DEC-020; no per-user permissions)

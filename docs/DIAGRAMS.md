@@ -1,6 +1,6 @@
 # Architecture Diagrams
 
-Diagrams of the implemented system (as of 2026-12-13), drawn from the source: `backend/app/main.py`, `agent/graph.py`, `services/`, `patching/`, `sandbox/` and `db/database.py`. They are written in [Mermaid](https://mermaid.js.org/), which GitHub renders in Markdown. Dashed boxes or arrows mark things that are **not built**: GitHub integration and authentication.
+Diagrams of the implemented system (as of 2026-12-13), drawn from the source: `backend/app/main.py`, `agent/graph.py`, `services/`, `patching/`, `sandbox/` and `db/database.py`. They are written in [Mermaid](https://mermaid.js.org/), which GitHub renders in Markdown. The GitHub step is optional and was verified only against a mocked GitHub.
 
 ## 1. System overview
 
@@ -32,7 +32,7 @@ flowchart LR
 
     llm["LLM provider<br/>Groq, tool calling"]
     docker["Docker container<br/>no network, read-only copy,<br/>CPU / memory / pids / time limits"]
-    gh["GitHub<br/>branch + PR (Phase 5, not built)"]
+    gh["GitHub<br/>new branch + draft PR, optional, needs token"]
 
     user --> ui --> mw --> routes
     routes --> wsvc --> fs
@@ -47,10 +47,9 @@ flowchart LR
     patching --> fs
     sandbox -->|docker CLI, argv list| docker
     routes -. SSE events .-> ui
-    psvc -.-> gh
-
-    classDef planned stroke-dasharray: 5 5,color:#888
-    class gh planned
+    routes --> ghsvc["github_service<br/>preview, then create draft PR"]
+    ghsvc -->|allowlisted REST calls| gh
+    ghsvc --> db
 ```
 
 ## 2. Agent graph (LangGraph)
@@ -100,6 +99,7 @@ sequenceDiagram
     participant PT as patch_test_service
     participant SB as Docker sandbox
     participant DB as SQLite
+    participant GH as GitHub (optional)
 
     Dev->>UI: Upload repository ZIP
     UI->>API: POST /workspaces (ZIP)
@@ -136,6 +136,14 @@ sequenceDiagram
     API->>WS: Re-validate, atomic write with rollback
     API->>DB: audit: applied
     Dev->>UI: Download .patch for git apply
+    opt GitHub configured
+        UI->>API: POST /patches/id/pull-request/preview (read-only)
+        API->>GH: read base files, re-derive diff, compare SHA-256
+        Dev->>UI: Type owner/repo to confirm
+        UI->>API: POST /patches/id/pull-request
+        API->>GH: new branch, commit files, open DRAFT PR (never merge)
+        API->>DB: audit: pull_request created
+    end
 ```
 
 ## 4. Patch lifecycle
@@ -203,6 +211,7 @@ erDiagram
     runs ||--o{ patches : "proposes"
     patches ||--o{ patch_audit : "records"
     patches ||--o{ patch_test_runs : "tested by"
+    patches ||--o{ pull_requests : "sent as"
 
     runs {
         text id PK
@@ -226,9 +235,19 @@ erDiagram
     patch_audit {
         int id PK
         text patch_id FK
-        text action "approval, rejection, apply, download"
-        text result "approved, rejected, applied, downloaded, refused"
+        text action "approval, rejection, apply, download, pull_request"
+        text result "approved, rejected, applied, downloaded, created, failed, refused"
         text actor "local-user until authentication exists"
+    }
+    pull_requests {
+        int id PK
+        text patch_id FK
+        text owner
+        text repo
+        text branch "ai-swe/patch-id-hash"
+        int number
+        bool draft "always true"
+        text actor
     }
     patch_test_runs {
         int id PK

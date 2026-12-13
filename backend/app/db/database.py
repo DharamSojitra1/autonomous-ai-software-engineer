@@ -81,6 +81,21 @@ CREATE TABLE IF NOT EXISTS patch_test_runs (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_patch_test_runs_patch ON patch_test_runs(patch_id, id);
+CREATE TABLE IF NOT EXISTS pull_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    patch_id TEXT NOT NULL REFERENCES patches(id) ON DELETE CASCADE,
+    owner TEXT NOT NULL,
+    repo TEXT NOT NULL,
+    base_branch TEXT NOT NULL,
+    base_sha TEXT NOT NULL,
+    branch TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    url TEXT NOT NULL,
+    draft INTEGER NOT NULL,
+    actor TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_pull_requests_patch ON pull_requests(patch_id, id);
 """
 
 _initialized: set[Path] = set()
@@ -303,6 +318,43 @@ def insert_patch_audit(
             " actor, comment, detail, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (patch_id, action, result, diff_sha256, base_fingerprint, actor, comment, detail, now_iso()),
         )
+
+
+def insert_pull_request(
+    patch_id: str,
+    *,
+    owner: str,
+    repo: str,
+    base_branch: str,
+    base_sha: str,
+    branch: str,
+    number: int,
+    url: str,
+    draft: bool,
+    actor: str,
+) -> dict[str, Any]:
+    with connect() as conn:
+        cursor = conn.execute(
+            "INSERT INTO pull_requests (patch_id, owner, repo, base_branch, base_sha, branch, number,"
+            " url, draft, actor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (patch_id, owner, repo, base_branch, base_sha, branch, number, url, int(draft), actor, now_iso()),
+        )
+        row = conn.execute("SELECT * FROM pull_requests WHERE id = ?", (cursor.lastrowid,)).fetchone()
+    return _pull_request(row)
+
+
+def list_pull_requests(patch_id: str) -> list[dict[str, Any]]:
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM pull_requests WHERE patch_id = ? ORDER BY id", (patch_id,)
+        ).fetchall()
+    return [_pull_request(r) for r in rows]
+
+
+def _pull_request(row: sqlite3.Row) -> dict[str, Any]:
+    item = dict(row)
+    item["draft"] = bool(item["draft"])
+    return item
 
 
 def list_patch_audit(patch_id: str) -> list[dict[str, Any]]:

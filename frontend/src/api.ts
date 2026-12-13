@@ -1,4 +1,4 @@
-import type { AuditEntry, Patch, PatchDiff, PatchTestRun, Run, RunEvent, RunMode, SessionInfo } from "./types";
+import type { AuditEntry, Patch, PatchDiff, PatchTestRun, Run, RunEvent, RunMode, SessionInfo, PullRequestPreview, PullRequestRecord, PullRequestTarget } from "./types";
 
 const API = "/api/v1";
 
@@ -65,6 +65,15 @@ export const api = {
   applyPatch: (patchId: string) => request<Patch>(`/patches/${patchId}/apply`, { method: "POST" }),
   listPatchTests: (patchId: string) => request<PatchTestRun[]>(`/patches/${patchId}/tests`),
   runPatchTests: (patchId: string) => request<PatchTestRun[]>(`/patches/${patchId}/tests`, { method: "POST" }),
+  githubStatus: () => request<{ configured: boolean }>("/github/status"),
+  previewPullRequest: (patchId: string, target: PullRequestTarget) =>
+    request<PullRequestPreview>(`/patches/${patchId}/pull-request/preview`, json("POST", target)),
+  createPullRequest: (patchId: string, target: PullRequestTarget, confirmRepo: string, diffSha256: string) =>
+    request<PullRequestRecord>(
+      `/patches/${patchId}/pull-request`,
+      json("POST", { ...target, confirm_repo: confirmRepo, confirm_diff_sha256: diffSha256 }),
+    ),
+  listPullRequests: (patchId: string) => request<PullRequestRecord[]>(`/patches/${patchId}/pull-requests`),
   getAudit: (patchId: string) => request<AuditEntry[]>(`/patches/${patchId}/audit`),
   downloadUrl: (patchId: string) => `${API}/patches/${patchId}/download`,
   streamUrl: (runId: string) => `${API}/runs/${runId}/stream`,
