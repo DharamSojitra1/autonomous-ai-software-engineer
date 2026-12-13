@@ -32,7 +32,7 @@ Status: implemented in `frontend/` (see "Implementation map"). Decisions are rec
 | `--border` | `#334155` | `#E2E8F0` | Dividers |
 | `--text` | `#F8FAFC` | `#0F172A` | Body |
 | `--text-muted` | `#94A3B8` | `#475569` | Secondary text |
-| `--accent` | `#3B82F6` | `#2563EB` | Primary action, focus ("Blue focus") |
+| `--accent` | `#F97316` | `#C2410C` | Primary action, focus ("Hot orange"; Hotfix brand). Text on the orange button is near-black (`--on-accent` `#1C0F04`) because white fails contrast on it in dark mode |
 | `--ok` | `#22C55E` | `#15803D` | Passed / applied / running |
 | `--warn` | `#F59E0B` | `#B45309` | Proposed, not applied / hypothesis |
 | `--bad` | `#EF4444` | `#B91C1C` | Failed / stale / invalid |
@@ -81,7 +81,7 @@ v1 was one long page of numbered form cards. v2 is structured like a product (Li
 
 | Component | Design |
 |---|---|
-| Status pill | Running = blue + subtle pulse; completed = green; failed = red; cancelled/queued = muted. Always labeled. |
+| Status pill | Running = orange + subtle pulse; completed = green; failed = red; cancelled/queued = muted. Always labeled. |
 | Agent log | Terminal-style mono pane; each line has an icon, a text tag (`call`, `ok`, `fail`, `error`…) and a tone color; auto-scrolls. Not an `aria-live` region, so screen readers are not flooded line by line; the run status pill carries the outcome. |
 | Findings | Card with left rule colored by status, `verified` / `hypothesis` badge, `path:line` in mono with `overflow-wrap: anywhere`. |
 | Patch banner | Full-width, tone-colored, icon + uppercase status text. "PROPOSED — NOT APPLIED" stays amber until applied: proposals never look green. |

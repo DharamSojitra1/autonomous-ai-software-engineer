@@ -1,4 +1,6 @@
-# Autonomous AI Software Engineer
+# Hotfix — Autonomous AI Software Engineer
+
+> An AI agent that investigates a bug in your code and proposes a sandbox-tested patch you review before anything changes.
 
 An AI-assisted software engineering system that can inspect a code repository, investigate a developer task, propose code changes, generate or update tests, and verify changes in a controlled environment.
 
@@ -56,6 +58,8 @@ To run the app as a container instead, see [`docs/DEPLOYMENT.md`](docs/DEPLOYMEN
 Architecture diagrams: [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md).
 
 ## Screenshots
+
+_Screenshots below predate the Hotfix rename and orange theme._
 
 Captured on 2026-12-13 from a real run of the app with a **scripted stand-in model** (the header says `scripted-fake`) on a tiny sample repository, with real Docker test runs. They show the interface, not the quality of a real model's answers, which has not been measured yet.
 

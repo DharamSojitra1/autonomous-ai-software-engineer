@@ -44,8 +44,8 @@ export function Sidebar({
           <Icon name="logo" size={18} />
         </span>
         <div>
-          <div className="brand-name">AI Software Engineer</div>
-          <div className="brand-sub">agentic code review</div>
+          <div className="brand-name">Hotfix</div>
+          <div className="brand-sub">reviewed, tested patches</div>
         </div>
       </div>
 

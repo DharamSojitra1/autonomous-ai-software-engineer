@@ -1,7 +1,7 @@
 // Small inline SVG icon set (Lucide-style strokes). Decorative by default.
 
 const PATHS = {
-  logo: "M12 2 3 7v10l9 5 9-5V7zM12 22V12M3 7l9 5 9-5",
+  logo: "M13 2 4 14h7l-1 8 9-12h-7z",
   upload: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",
   task: "M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
   activity: "M22 12h-4l-3 9L9 3l-3 9H2",

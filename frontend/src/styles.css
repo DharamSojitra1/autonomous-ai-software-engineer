@@ -1,4 +1,4 @@
-/* Review console — design system in docs/UI_DESIGN.md.
+/* Hotfix review console — design system in docs/UI_DESIGN.md.
    Components use semantic tokens only; no raw colors below the token blocks. */
 
 :root {
@@ -10,19 +10,19 @@
   --border-strong: #475569;
   --text: #f8fafc;
   --text-muted: #94a3b8;
-  --accent: #3b82f6;
-  --accent-text: #93c5fd;
-  --on-accent: #ffffff;
+  --accent: #f97316;
+  --accent-text: #fdba74;
+  --on-accent: #1c0f04;
   --ok: #22c55e;
   --warn: #f59e0b;
   --bad: #ef4444;
   --ok-soft: rgba(34, 197, 94, 0.12);
   --warn-soft: rgba(245, 158, 11, 0.12);
   --bad-soft: rgba(239, 68, 68, 0.12);
-  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-soft: rgba(249, 115, 22, 0.15);
   --add-bg: rgba(34, 197, 94, 0.13);
   --remove-bg: rgba(239, 68, 68, 0.13);
-  --hunk-bg: rgba(59, 130, 246, 0.1);
+  --hunk-bg: rgba(249, 115, 22, 0.1);
   --terminal-bg: #0b1120;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.18);
 
@@ -50,18 +50,19 @@
     --border-strong: #cbd5e1;
     --text: #0f172a;
     --text-muted: #475569;
-    --accent: #2563eb;
-    --accent-text: #1d4ed8;
+    --accent: #c2410c;
+    --accent-text: #9a3412;
+    --on-accent: #ffffff;
     --ok: #15803d;
     --warn: #b45309;
     --bad: #b91c1c;
     --ok-soft: rgba(21, 128, 61, 0.08);
     --warn-soft: rgba(180, 83, 9, 0.08);
     --bad-soft: rgba(185, 28, 28, 0.07);
-    --accent-soft: rgba(37, 99, 235, 0.08);
+    --accent-soft: rgba(194, 65, 12, 0.08);
     --add-bg: rgba(34, 197, 94, 0.14);
     --remove-bg: rgba(239, 68, 68, 0.12);
-    --hunk-bg: rgba(37, 99, 235, 0.07);
+    --hunk-bg: rgba(194, 65, 12, 0.07);
     --terminal-bg: #f1f5f9;
     --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 6px 18px rgba(15, 23, 42, 0.05);
   }
@@ -110,9 +111,10 @@ p { margin: 0.5rem 0; }
 .brand { display: flex; align-items: center; gap: 0.65rem; padding: 0.2rem 0.3rem; }
 .brand-mark {
   display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px;
-  background: var(--accent-soft); color: var(--accent-text); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  background: linear-gradient(135deg, #fb923c, #ea580c); color: #1c0f04; border: 0;
+  box-shadow: 0 2px 10px rgba(249, 115, 22, 0.35);
 }
-.brand-name { font-weight: 600; letter-spacing: -0.01em; font-size: 0.95rem; }
+.brand-name { font-weight: 700; letter-spacing: -0.02em; font-size: 1.05rem; }
 .brand-sub { font-size: 0.72rem; color: var(--text-muted); font-family: var(--font-mono); }
 .side-section { display: flex; flex-direction: column; gap: 0.4rem; min-height: 0; }
 .side-runs { flex: 1; }
