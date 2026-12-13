@@ -9,11 +9,14 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi_swagger_ui_theme import setup_swagger_ui_theme
 
+from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router as health_router
+from app.api.routes.metrics import router as metrics_router
 from app.api.routes.patches import router as patches_router
 from app.api.routes.runs import router as runs_router
 from app.api.routes.workspaces import router as workspaces_router
 from app.config import get_settings
+from app.core.auth import AuthMiddleware, configured_keys
 from app.core.observability import RequestLogMiddleware, configure_logging
 from app.core.rate_limit import RateLimitMiddleware
 from app.db.database import fail_interrupted_runs
@@ -41,6 +44,7 @@ async def _periodic_cleanup(interval_seconds: float) -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    configured_keys()  # fail closed: invalid AUTH_API_KEYS stops startup instead of disabling auth
     # No run can be active yet: interrupted runs are failed just below.
     deleted = cleanup_expired_workspaces()
     if deleted:
@@ -70,14 +74,18 @@ app = FastAPI(
 )
 setup_swagger_ui_theme(app)
 
-# Added last = outermost: request ids and logging also cover rate-limited (429) responses.
+# Added last = outermost: request ids and logging also cover rate-limited (429) and
+# unauthenticated (401) responses, and unauthenticated floods are rate limited.
+app.add_middleware(AuthMiddleware)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestLogMiddleware)
 
 app.include_router(health_router)
+app.include_router(auth_router, prefix=settings.api_v1_prefix)
 app.include_router(workspaces_router, prefix=settings.api_v1_prefix)
 app.include_router(runs_router, prefix=settings.api_v1_prefix)
 app.include_router(patches_router, prefix=settings.api_v1_prefix)
+app.include_router(metrics_router, prefix=settings.api_v1_prefix)
 
 # The React app (frontend/) is built into frontend/dist and served at /ui.
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"

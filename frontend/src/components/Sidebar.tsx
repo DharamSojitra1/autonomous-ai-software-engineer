@@ -17,13 +17,26 @@ interface Props {
   onNewTask: () => void;
   onOpenRun: (runId: string) => void;
   onChangeRepo: () => void;
+  /** Signed-in user name; set only when the server requires authentication. */
+  user?: string | null;
+  onSignOut?: () => void;
 }
 
 function when(iso: string) {
   return iso.replace("T", " ").slice(5, 16);
 }
 
-export function Sidebar({ workspaceId, repoName, history, activeRunId, onNewTask, onOpenRun, onChangeRepo }: Props) {
+export function Sidebar({
+  workspaceId,
+  repoName,
+  history,
+  activeRunId,
+  onNewTask,
+  onOpenRun,
+  onChangeRepo,
+  user,
+  onSignOut,
+}: Props) {
   return (
     <aside className="sidebar" aria-label="Navigation">
       <div className="brand">
@@ -85,6 +98,17 @@ export function Sidebar({ workspaceId, repoName, history, activeRunId, onNewTask
           </ul>
         )}
       </section>
+
+      {user && onSignOut && (
+        <div className="side-user">
+          <span className="side-user-name">
+            Signed in as <strong>{user}</strong>
+          </span>
+          <button className="btn btn-ghost btn-xs" onClick={onSignOut}>
+            Sign out
+          </button>
+        </div>
+      )}
 
       <div className="side-foot">
         <Icon name="shield" size={15} />

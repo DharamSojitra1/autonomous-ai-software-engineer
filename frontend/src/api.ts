@@ -1,4 +1,4 @@
-import type { AuditEntry, Patch, PatchDiff, PatchTestRun, Run, RunEvent, RunMode } from "./types";
+import type { AuditEntry, Patch, PatchDiff, PatchTestRun, Run, RunEvent, RunMode, SessionInfo } from "./types";
 
 const API = "/api/v1";
 
@@ -11,9 +11,17 @@ export class ApiError extends Error {
   }
 }
 
+let unauthorizedHandler: (() => void) | null = null;
+
+/** Called when the API answers 401 on a normal request (the session ended). */
+export function onUnauthorized(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API}${path}`, init);
   const body = response.status === 204 ? null : await response.json().catch(() => null);
+  if (response.status === 401 && !path.startsWith("/auth/")) unauthorizedHandler?.();
   if (!response.ok) {
     const detail = body && typeof body.detail === "string" ? body.detail : `HTTP ${response.status}`;
     throw new ApiError(detail, response.status);
@@ -28,6 +36,9 @@ const json = (method: string, body: unknown): RequestInit => ({
 });
 
 export const api = {
+  session: () => request<SessionInfo>("/auth/session"),
+  login: (key: string) => request<SessionInfo>("/auth/login", json("POST", { key })),
+  logout: () => request<null>("/auth/logout", { method: "POST" }),
   uploadWorkspace(file: File) {
     const form = new FormData();
     form.append("file", file);

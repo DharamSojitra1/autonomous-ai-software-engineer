@@ -112,3 +112,9 @@ export interface AuditEntry {
   detail: string | null;
   created_at: string;
 }
+
+export interface SessionInfo {
+  auth_required: boolean;
+  authenticated: boolean;
+  user: string | null;
+}

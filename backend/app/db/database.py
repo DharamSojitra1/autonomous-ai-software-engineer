@@ -164,6 +164,20 @@ def get_run(run_id: str) -> dict[str, Any] | None:
     return _row_to_run(row) if row else None
 
 
+def count_runs() -> list[tuple[str, str, int]]:
+    """(mode, status, count) for every stored run, for metrics."""
+    with connect() as conn:
+        rows = conn.execute("SELECT mode, status, COUNT(*) FROM runs GROUP BY mode, status").fetchall()
+    return [(r[0], r[1], r[2]) for r in rows]
+
+
+def count_patches() -> list[tuple[str, int]]:
+    """(status, count) for every stored patch, for metrics."""
+    with connect() as conn:
+        rows = conn.execute("SELECT status, COUNT(*) FROM patches GROUP BY status").fetchall()
+    return [(r[0], r[1]) for r in rows]
+
+
 def list_runs(workspace_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
     query = "SELECT * FROM runs"
     params: tuple[Any, ...] = ()

@@ -19,6 +19,7 @@ from collections.abc import Callable
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.config import get_settings
+from app.core.metrics import metrics
 
 WRITE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 WINDOW_SECONDS = 60
@@ -82,6 +83,7 @@ class RateLimitMiddleware:
             await self.app(scope, receive, send)
             return
 
+        metrics.inc("ai_swe_rate_limited_total")
         body = json.dumps({"detail": "Too many requests. Slow down and retry shortly."}).encode()
         await send(
             {

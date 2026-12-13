@@ -128,6 +128,20 @@ Use this file as a compact handoff log between sessions. Record outcomes, not ev
 - **Not done:** authentication, metrics/tracing, running the sandbox from inside the app container, shared rate-limit store. The rate limit trusts only the socket address, so behind a proxy all clients share one bucket.
 - **Next action:** Real-model baselines when quota allows; push to run CI; decide whether authentication is needed for the intended deployment.
 
+### 2026-12-13 — Architecture diagrams
+- **Goal:** Phase 6 architecture diagrams.
+- **Changes:** New `docs/DIAGRAMS.md` with six Mermaid diagrams: system overview, LangGraph agent graph, fix-mode sequence, patch lifecycle, sandbox trust boundary, SQLite data model. Drawn from `main.py`, `agent/graph.py` routing functions, `patch_service.py` statuses and `db/database.py`; column names, statuses and audit actions were checked against the code. Linked from `ARCHITECTURE.md` and `README.md`.
+- **Checks run:** Content cross-checked against the source. **Mermaid rendering was not verified**: the check needed a local web server, and the attempts to start one were refused by the permission classifier, so no render check ran. No tests were run (docs only).
+- **Open issues:** Syntax errors are possible until the diagrams are viewed once (GitHub preview or https://mermaid.live). No screenshots or demo yet.
+- **Next action:** View `docs/DIAGRAMS.md` on GitHub after the push and fix any diagram that fails to render.
+
+### 2026-12-13 — Phase 6: authentication, metrics, pinned sandbox image, screenshots
+- **Goal:** Build the remaining items that need no Groq quota and no GitHub access.
+- **Changes:** Optional API-key authentication (`app/core/auth.py`, `app/api/routes/auth.py`, DEC-020): Bearer keys for API clients, HttpOnly SameSite=Strict session cookie for the browser, fail-closed configuration, login rate limit, key name recorded as the audit actor; UI sign-in screen, Sign out, and a return to sign-in when a session ends. Prometheus metrics at `/api/v1/metrics` (`app/core/metrics.py`, DEC-021) with low-cardinality labels. Sandbox base image pinned by digest. Four UI screenshots in `docs/images/` and a README section. `DEPLOYMENT.md`, `SECURITY.md`, `DECISIONS.md`, `ROADMAP.md` updated. No new dependencies.
+- **Checks run:** backend: auth 21 tests, metrics 6, plus rate-limit/logging, patch and run API tests (62 passed together earlier); ruff passes. Frontend: `tsc -b`, Vitest 36 passed, `vite build`. Browser, real backend with auth on: sign-in screen, wrong key error, login, session kept after reload, cookie not readable by page scripts, Sign out returns to sign-in and the API answers 401. Full flow without auth re-run for screenshots (scripted model, real Docker).
+- **Not done:** Phase 5 (GitHub, out of the MVP by DEC-016); tracing; per-user permissions; real-model baselines (Groq quota); CI run (needs a push); mobile/screen-reader checks; `ruff format`; a demo video; Mermaid render check.
+- **Next action:** Real-model baselines when quota allows; push to run CI; decide whether to build Phase 5.
+
 ## Entry template
 
 ### YYYY-MM-DD — Short title

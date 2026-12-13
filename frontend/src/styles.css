@@ -528,3 +528,40 @@ details summary:hover { color: var(--text); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Sign-in (only shown when the server requires authentication) */
+.login { grid-column: 1 / -1; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
+.login-card {
+  width: min(24rem, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.login-card h1 { margin: 0.4rem 0 0; font-size: 1.35rem; }
+.login-help { margin: 0 0 0.6rem; color: var(--text-muted); font-size: 0.9rem; }
+.login-input {
+  padding: 0.6rem 0.75rem;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+}
+.login-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.login-card .field-error { padding: 0; margin: 0; }
+.login-card .btn { margin-top: 0.4rem; }
+.side-user {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.25rem;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.side-user strong { color: var(--text); font-weight: 600; }

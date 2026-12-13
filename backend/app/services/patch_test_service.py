@@ -10,6 +10,7 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
+from app.core.metrics import metrics
 from app.db import database
 from app.patching.patches import PatchSubmission, validate_patch
 from app.sandbox import runner as sandbox_runner
@@ -56,6 +57,9 @@ def run_patch_tests(
             after = sandbox_runner.run_tests(workspace, command, overrides=validation.updated)
         else:
             after = before  # same reason; do not probe Docker twice
+        for phase, run in (("before", before), ("after", after)):
+            outcome = run.result.outcome if run.result else "not_run"
+            metrics.inc("ai_swe_sandbox_runs_total", phase=phase, outcome=outcome)
         ids = [
             database.insert_patch_test_run(
                 patch_id, phase=phase, diff_sha256=patch["diff_sha256"], run=run.to_dict()

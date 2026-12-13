@@ -93,7 +93,7 @@ Record significant decisions with status and rationale. Do not treat proposed op
 - **Dependencies:** The image contains only pytest (pre-built, pinned). Repositories needing other packages are not supported yet.
 - **No host fallback:** Without Docker, tests are reported as not run. The evaluation harness's fix-mode check also uses the sandbox, because patches are model-written code.
 - **Use in runs:** After a fix-mode run proposes a validated patch, the tests run twice on scratch copies: "before" (workspace as is, to show the bug reproduces) and "after" (with the patch). Results are stored per diff hash and shown in the review UI; reviewers can re-run them. They are evidence, not an approval gate: approval stays a human decision. One sandbox run at a time.
-- **Known limits:** Docker shares the host kernel; consider gVisor or a microVM before running public untrusted repositories. Test results are produced by the repository's own code, which can fake them (for example via `conftest.py`); the sandbox contains harm, it does not guarantee honest results. Base image not yet pinned by digest.
+- **Known limits:** Docker shares the host kernel; consider gVisor or a microVM before running public untrusted repositories. Test results are produced by the repository's own code, which can fake them (for example via `conftest.py`); the sandbox contains harm, it does not guarantee honest results. The sandbox base image is pinned by digest (2026-12-13); the pin needs periodic refreshing for security updates.
 
 ## DEC-015 — UI design system and motion library
 - **Status:** Accepted (2026-12-13)
@@ -122,3 +122,16 @@ Record significant decisions with status and rationale. Do not treat proposed op
 - **Status:** Accepted (2026-12-13)
 - **Decision:** Local or single-user self-hosting only. The API is not exposed publicly until authentication and rate limits exist (Phase 6). Only sample or open-source repositories are used, because requested content is sent to the LLM provider (DEC-009).
 - **Consequence:** Private repositories need a separate privacy decision (provider terms or a self-hosted model).
+
+## DEC-020 — Optional API-key authentication
+- **Status:** Implemented; awaiting developer confirmation
+- **Decision:** Authentication is off unless `AUTH_API_KEYS` is set. When on, all `/api/v1` endpoints require either `Authorization: Bearer <key>` or a session cookie obtained from `POST /api/v1/auth/login`. Sessions are random tokens held in memory (HttpOnly, SameSite=Strict, `Secure` over HTTPS); keys are compared in constant time; invalid configuration stops startup; logins are limited to 10 per minute per address. The key's name is the audit-trail actor.
+- **Rationale:** A cookie session lets the browser's `EventSource` stream work without exposing the key to page scripts. Off-by-default keeps the local single-user workflow unchanged. No new dependency.
+- **Consequence:** No per-user permissions, no user management, no persistence of sessions across restarts. Extends DEC-019: a small trusted team on a private network is now possible; public exposure still needs TLS and a proxy.
+
+## DEC-021 — In-process metrics
+- **Status:** Implemented; awaiting developer confirmation
+- **Decision:** `GET /api/v1/metrics` serves Prometheus text from a stdlib implementation (`app/core/metrics.py`): request counters and a duration histogram labeled by route template, rate-limit and auth-failure counters, sandbox outcomes, and run/patch gauges from SQLite. No `prometheus_client` dependency, no tracing.
+- **Rationale:** Enough operational visibility for a single-process deployment without a new dependency; labels are low-cardinality by construction.
+- **Consequence:** Per-process, reset on restart. Revisit with a client library or OpenTelemetry if the deployment grows.
+

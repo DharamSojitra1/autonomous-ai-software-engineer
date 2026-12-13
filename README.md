@@ -53,6 +53,18 @@ docker build -f docker/sandbox.Dockerfile -t ai-swe-sandbox:py3.12 docker
 
 To run the app as a container instead, see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) (tests inside that container are reported as not run; the sandbox needs Docker on the host).
 
+Architecture diagrams: [`docs/DIAGRAMS.md`](docs/DIAGRAMS.md).
+
+## Screenshots
+
+Captured on 2026-12-13 from a real run of the app with a **scripted stand-in model** (the header says `scripted-fake`) on a tiny sample repository, with real Docker test runs. They show the interface, not the quality of a real model's answers, which has not been measured yet.
+
+| Home | Patch review |
+| --- | --- |
+| ![Home: upload a ZIP, describe the task](docs/images/01-home.jpg) | ![Patch review: diff beside before/after test results](docs/images/02-patch-review.jpg) |
+| **Report** | **Activity log** |
+| ![Report: findings with file and line, marked hypothesis or verified](docs/images/03-report.jpg) | ![Activity: every tool call and phase](docs/images/04-activity.jpg) |
+
 ## Start here
 
 1. Read [`AGENTS.md`](AGENTS.md) before making changes.

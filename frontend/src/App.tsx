@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { api } from "./api";
+import { api, onUnauthorized } from "./api";
 import { Composer } from "./components/Composer";
+import { Login } from "./components/Login";
 import { RunView, defaultTab, type RunTab } from "./components/RunView";
 import { Sidebar } from "./components/Sidebar";
 import { Toasts, useToasts } from "./components/Toasts";
@@ -59,6 +60,21 @@ export default function App() {
   const source = useRef<EventSource | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const { toasts, notify, dismiss } = useToasts();
+  // "loading" until the server says whether a login is needed; "login" shows the sign-in form.
+  const [auth, setAuth] = useState<"loading" | "ready" | "login">("loading");
+  const [user, setUser] = useState<string | null>(null);
+
+  useEffect(() => {
+    onUnauthorized(() => setAuth("login"));
+    api
+      .session()
+      .then((info) => {
+        setUser(info.user);
+        setAuth(info.authenticated ? "ready" : "login");
+      })
+      .catch(() => setAuth("ready")); // server unreachable: let the normal error messages show
+    return () => onUnauthorized(null);
+  }, []);
 
   // First paint: the sidebar slides in and the home content rises, staggered.
   useGSAP(
@@ -69,7 +85,7 @@ export default function App() {
           .from(".sidebar", { x: -12, autoAlpha: 0 })
           .from(".home > *", { y: 12, autoAlpha: 0, stagger: 0.06 }, "<0.05");
       }, root.current),
-    { scope: root },
+    { scope: root, dependencies: [auth === "ready"] },
   );
 
   const refreshHistory = useCallback((id: string) => {
@@ -206,6 +222,35 @@ export default function App() {
     if (run) refreshHistory(run.workspace_id);
   }
 
+  async function signIn(key: string) {
+    const info = await api.login(key); // throws ApiError with the server's message
+    setUser(info.user);
+    setAuth("ready");
+  }
+
+  async function signOut() {
+    source.current?.close();
+    source.current = null;
+    await api.logout().catch(() => undefined);
+    setRun(null);
+    setEvents([]);
+    setPatches([]);
+    setWorkspaceId(null);
+    setRepoName(null);
+    setHistory([]);
+    setUser(null);
+    setAuth("login");
+  }
+
+  if (auth === "loading") return <div className="app" ref={root} aria-busy="true" />;
+  if (auth === "login") {
+    return (
+      <div className="app" ref={root}>
+        <Login onSubmit={signIn} />
+      </div>
+    );
+  }
+
   return (
     <div className="app" ref={root}>
       <a className="skip-link" href="#content">
@@ -219,6 +264,8 @@ export default function App() {
         onNewTask={newTask}
         onOpenRun={openPastRun}
         onChangeRepo={changeRepo}
+        user={user}
+        onSignOut={signOut}
       />
       <main id="content" className="main" tabIndex={-1}>
         {run ? (

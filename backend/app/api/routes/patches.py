@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import Response
 
 from app.core.redaction import redact_secrets
@@ -15,6 +15,11 @@ from app.services.patch_service import PatchConflictError, PatchNotFoundError
 from app.services.run_service import RunNotFoundError, run_manager
 
 router = APIRouter(tags=["Patches"])
+
+
+def _actor(request: Request) -> str:
+    """The authenticated user's name, or the local-user default when auth is off."""
+    return getattr(request.state, "actor", None) or patch_service.LOCAL_ACTOR
 
 
 def _patch_or_404(patch_id: str) -> dict:
@@ -58,7 +63,7 @@ def get_patch_diff(patch_id: str) -> PatchDiffResponse:
 
 
 @router.get("/patches/{patch_id}/download", response_class=Response)
-def download_patch(patch_id: str) -> Response:
+def download_patch(patch_id: str, request: Request) -> Response:
     """The raw unified diff as a .patch file for `git apply`.
 
     Unlike the /diff view, nothing is redacted: the file must match the code
@@ -66,7 +71,7 @@ def download_patch(patch_id: str) -> Response:
     """
     patch = _patch_or_404(patch_id)
     try:
-        filename, diff = patch_service.download(patch_id)
+        filename, diff = patch_service.download(patch_id, _actor(request))
     except PatchConflictError as exc:
         raise _conflict(exc) from exc
     body = diff.encode("utf-8")
@@ -89,20 +94,22 @@ def revalidate_patch(patch_id: str) -> PatchResponse:
 
 
 @router.post("/patches/{patch_id}/approval", response_model=PatchResponse)
-def decide_patch(patch_id: str, body: PatchDecisionRequest) -> PatchResponse:
+def decide_patch(patch_id: str, body: PatchDecisionRequest, request: Request) -> PatchResponse:
     _patch_or_404(patch_id)
     try:
-        patch = patch_service.decide(patch_id, body.decision, body.diff_sha256, body.comment)
+        patch = patch_service.decide(
+            patch_id, body.decision, body.diff_sha256, body.comment, actor=_actor(request)
+        )
     except PatchConflictError as exc:
         raise _conflict(exc) from exc
     return PatchResponse.model_validate(patch)
 
 
 @router.post("/patches/{patch_id}/apply", response_model=PatchResponse)
-def apply_patch_endpoint(patch_id: str) -> PatchResponse:
+def apply_patch_endpoint(patch_id: str, request: Request) -> PatchResponse:
     _patch_or_404(patch_id)
     try:
-        patch = patch_service.apply(patch_id)
+        patch = patch_service.apply(patch_id, _actor(request))
     except PatchConflictError as exc:
         raise _conflict(exc) from exc
     return PatchResponse.model_validate(patch)

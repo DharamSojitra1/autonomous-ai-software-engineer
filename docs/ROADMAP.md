@@ -59,12 +59,12 @@ Phase 2 status: Implemented and tested with a scripted fake LLM (2026-12-09). Th
 - [ ] Keep merge decisions with the user
 
 ## Phase 6 — Production and portfolio polish
-- [ ] Add authentication if required by the deployment model
-- [~] Add structured logging and observability (JSON logs with request ids and redaction done; metrics and tracing not done)
+- [x] Add authentication if required by the deployment model (optional API keys + browser sessions, DEC-020; no per-user permissions)
+- [x] Add structured logging and observability (JSON logs with request ids and redaction; Prometheus metrics, DEC-021; no tracing)
 - [x] Add rate limits and usage controls (per-client in-memory limits; verified in tests and in the container)
 - [~] Add CI and a repeatable test suite (`.github/workflows/ci.yml` written; runs once pushed — not yet run)
 - [x] Dockerize and document deployment (`Dockerfile`, `docs/DEPLOYMENT.md`; image built and run locally 2026-12-13)
-- [ ] Add architecture diagrams, demo, screenshots, and measured evaluation results
+- [~] Add architecture diagrams, demo, screenshots, and measured evaluation results (six Mermaid diagrams in `docs/DIAGRAMS.md`, checked against the code but not render-tested; four UI screenshots in `docs/images/` from a scripted-model run; no demo video; measured results not done)
 
 ## Status convention
 

@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     rate_limit_per_minute: int = 300
     rate_limit_write_per_minute: int = 30
 
+    # Optional authentication: "name:key,name2:key2" (keys >= 16 chars). Unset = no auth
+    # (local single-user use). Names become the actor in the patch audit trail.
+    auth_api_keys: SecretStr | None = None
+    auth_session_hours: int = 12
+
     # Persistence (run history). SQLite file; created on first use.
     database_path: Path = Path(__file__).resolve().parents[2] / "data" / "app.db"
 

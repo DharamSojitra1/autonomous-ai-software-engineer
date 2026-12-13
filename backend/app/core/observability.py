@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.config import get_settings
+from app.core.metrics import metrics
 from app.core.redaction import redact_secrets
 
 request_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar("request_id", default=None)
@@ -103,13 +104,22 @@ class RequestLogMiddleware:
         try:
             await self.app(scope, receive, send_with_id)
         except Exception:
+            self._record(scope, 500, started)
             logger.exception("Unhandled error", extra=self._fields(scope, 500, started))
             raise
         else:
+            self._record(scope, status, started)
             level = logging.DEBUG if scope["path"] in _QUIET_PATHS else logging.INFO
             logger.log(level, "request", extra=self._fields(scope, status, started))
         finally:
             request_id_var.reset(token)
+
+    @staticmethod
+    def _record(scope: Scope, status: int, started: float) -> None:
+        # The router stores the matched route on the shared scope; unmatched paths share one label
+        # so arbitrary URLs cannot create unbounded metric series.
+        route = getattr(scope.get("route"), "path", None) or "unmatched"
+        metrics.observe_request(scope["method"], route, status, time.perf_counter() - started)
 
     @staticmethod
     def _fields(scope: Scope, status: int, started: float) -> dict[str, object]:
